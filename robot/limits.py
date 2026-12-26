@@ -1,0 +1,12 @@
+"""Where does it break? Pushes each condition until the mission fails."""
+from concurrent.futures import ProcessPoolExecutor
+from robustness import one
+from mission import Case
+CASES = [Case(f"shove {p} N.s", push=p) for p in (40, 50, 60)] + [Case(f"shove -{p} N.s", push=-p) for p in (30, 40)] + \
+        [Case(f"mass +{k} kg", extra_mass=k) for k in (10, 14)] + [Case(f"{k} kg per hand", payload=k) for k in (3, 4)] + \
+        [Case(f"delay {k} ms + noise", noise=True, delay_ms=k) for k in (20, 30)]
+if __name__ == "__main__":
+    with ProcessPoolExecutor(4) as ex:
+        for r in ex.map(one, CASES):
+            bad = [f"{k}={v[0]:.2f}" for k, v in r["score"].items() if not v[3]]
+            print(f"{'PASS' if not bad else 'FAIL'}  {r['case']:22} {', '.join(bad)} {r['bad'][:2]}")
