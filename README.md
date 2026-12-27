@@ -52,7 +52,7 @@ The STEP files in `cad/step` open in SolidWorks.
 | `robot/params.py` | Every dimension, mass and motor. Change the robot here; the model, CAD and parts list follow. |
 | `robot/planner.py` | How it stands up: poses, balance geometry, holding torques |
 | `robot/mission.py` | Physics test with the balance controller, motor limits and pass criteria |
-| `robot/skin.py`, `scenery.py` | The covers and the workshop, for looks only |
+| `robot/skin.py`, `scenery.py` | The covers and the home around the robot. Looks only, except that the robot can bump into the furniture |
 | `robot/play.py`, `live.py` | The live window |
 | `robot/model/robot.xml` | Generated MuJoCo model, the starting point for RL |
 | `results/` | Video, stills and test scores |

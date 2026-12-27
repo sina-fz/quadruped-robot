@@ -200,7 +200,7 @@ regenerated to match.
 | `robot/clearance.py` | Checks that parts do not hit each other during the stand-up |
 | `robot/sizing.py` | Tries smaller and bigger robots |
 | `robot/play.py`, `live.py` | The live window: drive, stand and shove the robot yourself |
-| `robot/skin.py`, `scenery.py` | The covers and the workshop. Looks only |
+| `robot/skin.py`, `scenery.py` | The covers and the home around the robot. Looks only, except that the robot can bump into the furniture |
 | `robot/render.py` | Makes the video and pictures |
 | `robot/bom.py` | Writes the parts list, `bom.csv` |
 | `cad/build_cad.py` | Makes the CAD files |

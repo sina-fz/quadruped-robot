@@ -3,7 +3,7 @@ import math
 import mujoco
 from params import Params, bodies, JOINT_RANGE
 from skin import covers, cover_mass, MATERIALS
-from scenery import workshop
+from scenery import home
 
 AX = {"x": (1, 0, 0), "y": (0, -1, 0), "z": (0, 0, 1)}  # pitch axis is -y: positive swings a hanging limb forward
 RGBA = {"structure": ".82 .84 .87 1", "actuator": ".16 .18 .22 1", "electronics": ".20 .45 .75 1",
@@ -30,7 +30,7 @@ def _geom(part, sy, body, hide=False):
 
 
 def build_xml(p=Params(), friction=0.8, scene=True, timestep=0.001, look=False, files=None):
-    """look: draw the smooth covers and a workshop. The simple shapes that the physics uses are then hidden, not removed."""
+    """look: draw the smooth covers and a home around the robot. The simple shapes that the physics uses are then hidden, not removed."""
     trunk, rear, front = bodies(p)
     out = []
     C = covers(p) if look or p.cover_wall else {}
@@ -83,9 +83,10 @@ def build_xml(p=Params(), friction=0.8, scene=True, timestep=0.001, look=False, 
         world = ('<light mode="trackcom" directional="true" pos="-1 -1.5 4" dir=".3 .45 -1" diffuse=".75 .75 .75" specular=".1 .1 .1"/>'
                  '<geom name="floor" type="plane" size="20 20 .1" material="grid" contype="1" conaffinity="1"/>')
     extra = ""
+    sky = '<texture name="sky" type="skybox" builtin="gradient" rgb1=".85 .9 .95" rgb2=".6 .7 .8" width="64" height="256"/>'
     visual = '<visual><global offwidth="1280" offheight="720"/><headlight ambient=".4 .4 .4"/><quality shadowsize="2048"/></visual>'
     if look:
-        visual, extra, world = workshop()
+        visual, extra, world = home(files); sky = ""          # the home brings its own sky
     extra += "".join(f'<material name="{k}" rgba="{c}" {a}/>' for k, (c, a) in MATERIALS.items()) if C else ""
     return f"""<mujoco model="quadruped_humanoid_v0">
   <compiler angle="degree" autolimits="true"/>
@@ -96,7 +97,7 @@ def build_xml(p=Params(), friction=0.8, scene=True, timestep=0.001, look=False, 
     <default class="tire"><geom friction="{friction} .005 .0005" priority="1"/></default>
   </default>
   <asset>
-    <texture name="sky" type="skybox" builtin="gradient" rgb1=".85 .9 .95" rgb2=".6 .7 .8" width="64" height="256"/>
+    {sky}
     <texture name="grid" type="2d" builtin="checker" rgb1=".92 .93 .94" rgb2=".84 .85 .87" width="256" height="256"/>
     <material name="grid" texture="grid" texrepeat="40 40" reflectance="0"/>
     {extra}
