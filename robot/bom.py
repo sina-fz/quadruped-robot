@@ -1,8 +1,19 @@
-"""Write bom.csv. Motor rows come from params.py; other rows state whether the price was seen on a listing or is an estimate."""
+"""Write bom.csv. Motors, metal parts, bearings and screws are counted from params.py; every row says whether its price was seen or is a guess."""
 import csv, pathlib
-from params import Params, total_mass
+from collections import Counter
+from params import Params, piece_of, total_mass
+from screws import motor_screws, parts_of, plate_screws
 
 p = Params(); rows, use = [], {}
+twice = lambda body, name: 1 if body == "trunk" else 2                # limb parts are listed once and needed twice
+metal, screws, nuts = Counter(), Counter(), 0
+for body, parts in parts_of(p)[0].items():
+    for n in {piece_of(q.name) for q in parts if q.kind == "structure" and "bearing" not in piece_of(q.name).removeprefix("bearing_block")}:
+        if not n.startswith("shell"):
+            metal[n.removesuffix("_L").removesuffix("_R")] += twice(body, n)
+for s in motor_screws(p) + plate_screws(p):
+    screws[f"M{s.thread * 1000:.0f}x{s.length * 1000:.0f}"] += twice(s.body, "")
+    nuts += s.nut * twice(s.body, "")
 for j, a in p.act.items():
     use.setdefault(a.name, [a, []])[1].append(j)
 for n, (a, js) in sorted(use.items(), key=lambda kv: -kv[1][0].peak):
@@ -20,15 +31,20 @@ rows += [
     ("Battery 48 V 13S2P 21700, 10 Ah, 40 A+ BMS", 1, 250, E, "generic packs are listed at $100-160, usually 30 A or less"),
     ("Power: e-stop, contactor, precharge, fuses, 48 V converters, brake resistor", 1, 220, E, "motors push energy back when the robot lowers itself"),
     ("Wheels, 180 x 45 mm, rubber tyre", 4, 30, E, "hub fits the RS06"),
-    ("Frame and links, aluminium CNC + PA-CF prints", 1, 900, E, "needs quotes once the links are detailed"),
-    ("Bearings, fasteners, cable, connectors", 1, 250, E, ""),
+    ("Metal parts, aluminium 6061, cut, bent, turned or welded", sum(metal.values()), 60, E, "needs quotes; " + ", ".join(f"{k} {v}" for k, v in sorted(metal.items()))),
+    ("Printed body shell and covers, PA-CF", 1, 150, E, "about 1.5 kg of covers; not in the robot's weight"),
+    ("Ball bearing 6202-2RS, 15 x 35 x 11 mm", 2, 4, E, "front hip bearings"),
+    ("Ball bearing 6701-2RS, 12 x 18 x 4 mm", 2, 6, E, "far end of the hand hinge"),
+    ("Screws, class 8.8 or better, with thread lock", sum(screws.values()), 0.2, E, ", ".join(f"{v} {k}" for k, v in sorted(screws.items(), key=lambda x: (x[0][:2], int(x[0][3:]))))),
+    ("Rivet nuts M3", nuts, 0.3, E, "for threads in the thin sheet parts"),
+    ("Cable, plugs (XT30 2+2 and others), straps, foam", 1, 200, E, "the cable routing is not designed yet"),
 ]
-tot = sum(q * c for _, q, c, *_ in rows); mot = sum(q * c for n, q, c, *_ in rows if "RobStride" in n)
+tot = sum(q * c for _, q, c, *_ in rows); tot = round(tot); mot = sum(q * c for n, q, c, *_ in rows if "RobStride" in n)
 listed = sum(q * c for _, q, c, s, _ in rows if s.startswith("listed"))
 out = pathlib.Path(__file__).parent.parent / "bom.csv"
 with out.open("w", newline="", encoding="utf8") as f:
     w = csv.writer(f); w.writerow(["item", "qty", "unit_usd", "total_usd", "price_basis", "notes"])
     for n, q, c, s, note in rows:
-        w.writerow([n, q, c, q * c, s, note])
+        w.writerow([n, q, c, round(q * c), s, note])
     w.writerow(["TOTAL before tax, shipping, spares", "", "", tot, f"${listed} listed, ${tot - listed} estimated", f"robot mass {total_mass(p):.1f} kg"])
 print(f"motors ${mot}, total ${tot} (listed ${listed}, estimated ${tot - listed}), motor mass {sum(2 * a.mass for a in p.act.values()):.1f} kg of {total_mass(p):.1f}")
