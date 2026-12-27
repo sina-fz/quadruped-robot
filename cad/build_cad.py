@@ -1,126 +1,205 @@
-"""STEP envelopes for every part, generated from results/poses.json (which comes from robot/params.py).
+"""STEP files of the whole robot, built from robot/params.py and robot/screws.py.
 
-Motors are true outside dimensions. Links are design envelopes: they fix where material may go, not how to machine it.
-Usage: python cad/build_cad.py drive|crouch|stand|parts
-Each assembly is also checked for solids that cut into each other.
+Every bracket has its real holes: screw holes with room for the head and the key, tapped holes at tapping size, bearing seats, and the
+openings around the motors and their plugs. Shapes that are machined or
+welded into one part (ONE_PIECE in params.py) come out as one solid. Motors are simple shapes with their true outside sizes;
+take the detailed ones from RobStride. Edges are left sharp and weight-saving pockets are not drawn.
+
+python cad/build_cad.py parts                    one STEP file per part          -> cad/step/parts
+python cad/build_cad.py screws                   does every screw fit in its hole, head included?
+python cad/build_cad.py drive|crouch|stand       the assembled robot in one pose -> cad/step
 """
 import json, math, pathlib, sys
-from build123d import Box, Color, Compound, Cylinder, Location, Pos, Rot, chamfer, export_step, fillet
+from build123d import Align, Axis, Box, Color, Compound, Cone, Cylinder, Location, Plane, Pos, Rot, Vector, export_step, mirror
 
 ROOT = pathlib.Path(__file__).parent.parent
+sys.path.insert(0, str(ROOT / "robot"))
+from assembly import KEY                                                # noqa: E402
+from params import Params, piece_of                                    # noqa: E402
+from screws import HEAD, motor_screws, parts_of, plate_screws                 # noqa: E402
+
 OUT = ROOT / "cad" / "step"; OUT.mkdir(parents=True, exist_ok=True)
 MM = 1000.0
-MOTOR_L = 50.5   # RS06 length, mm
+TURN = {"x": Rot(0, 90, 0), "y": Rot(90, 0, 0), "z": Rot(0, 0, 0)}
+CLEAR = 0.4             # mm, added to a screw's diameter for the hole it passes through
 
 
 def color(n):
-    if "wheel:" in n or n.endswith("_wheel"): return Color(0.08, 0.08, 0.09)
+    if "wheel" in n and "motor" not in n: return Color(0.08, 0.08, 0.09)
+    if "plug" in n: return Color(0.9, 0.75, 0.1)
     if "motor" in n: return Color(0.15, 0.17, 0.21)
-    if "hand" in n: return Color(0.95, 0.55, 0.15)
+    if n == "hand": return Color(0.95, 0.55, 0.15)
     if any(k in n for k in ("battery", "compute", "wiring", "sensor")): return Color(0.2, 0.45, 0.75)
     return Color(0.80, 0.82, 0.86)
 
 
-def hand(w, t, l, side):
-    """Palm, four fingers and a thumb inside the Aero Hand Open envelope. Fingers point to -z, palms face each other."""
-    palm_l, f_l, f_w = l * 0.50, l * 0.50, w * 0.19
-    s = Pos(0, 0, l / 2 - palm_l / 2) * Box(w * 0.88, t * 0.55, palm_l)
-    for i in range(4):
-        k = (1.0, 0.94, 0.88, 0.76)[i]
-        s += Pos(-w * 0.44 + f_w / 2 + i * (w * 0.88 - f_w) / 3, 0, l / 2 - palm_l - f_l * k / 2) * Box(f_w, t * 0.34, f_l * k)
-    return s + Pos(w * 0.36, -side * t * 0.33, l * 0.08) * Box(f_w * 1.2, t * 0.34, l * 0.34)
+def at(v):
+    return Pos(*(x * MM for x in v))
 
 
-def hollow(sz, wall):
-    """Tube open at both ends along x."""
-    return Box(*sz) - Box(sz[0], sz[1] - 2 * wall, sz[2] - 2 * wall)
+def rod(axis, d, l):
+    return TURN[axis] * Cylinder(d * MM / 2, l * MM)
 
 
-def solid(g):
-    n, sz = g["name"], [v * MM for v in g["size"]]
-    side = -1 if "_R:" in n else 1
-    if g["shape"] == "cyl":
-        s = Cylinder(sz[0] / 2, sz[1])
-        if n.endswith("_wheel"):
-            s = fillet(s.edges(), 9)
-            s -= Cylinder(sz[0] / 2 - 26, sz[1])          # open hub: the motor sits inside
-            # Web on the motor's outboard output face (local -z on the left side, +z on the right).
-            z0, th = MOTOR_L / 2 + 0.2, 5
-            s += Pos(0, 0, -side * (z0 + th / 2)) * Cylinder(sz[0] / 2 - 14, th)
-            lip = z0 - sz[1] / 2 + 1
-            s += Pos(0, 0, -side * (z0 - lip / 2)) * (Cylinder(sz[0] / 2 - 14, lip) - Cylinder(sz[0] / 2 - 26, lip))
-        else:
-            s = chamfer(s.edges(), 1.5)
+def hand(q, p, inward):
+    """Palm, four fingers and a folded thumb inside the hand's envelope, around its mounting flange."""
+    w, t, l = (v * MM for v in q.size)
+    x, y = (p.hand_fx - q.pos[0]) * MM, (p.hand_flange_y - q.pos[1]) * MM
+    s = Pos(x, y, l / 2 - 51) * Box(93, 46, 102)
+    for i, k in enumerate((.92, 1.0, .96, .84)):
+        s += Pos(x - 34.5 + 23 * i, y, l / 2 - 102 - 96 * k / 2) * Box(18, 18, 96 * k)
+    return s + Pos(w / 2 - 11, y + inward * 22, l / 2 - 68) * Box(22, 17, 80)
+
+
+def shape(q, p):
+    """One part around its own centre, before the holes it shares with others."""
+    if q.name == "hand":
+        return hand(q, p, -1)
+    if q.shape == "box":
+        s = Box(*(v * MM for v in q.size))
+        if q.wall:
+            s -= Box(*(v * MM if "xyz"[i] == q.along else (v - 2 * q.wall) * MM for i, v in enumerate(q.size)))
+        flat = min(range(3), key=lambda i: q.size[i])
+        for u, v, d in q.holes:
+            i, j = [c for c in range(3) if c != flat]
+            e = [0.0] * 3; e[i], e[j] = u, v
+            s -= at(e) * rod("xyz"[flat], d, q.size[flat] * 1.2)
         return s
-    if n.endswith(":hand"):
-        return hand(sz[0], sz[1], sz[2], side)
-    if n.endswith(":spine_frame"):
-        return hollow(sz, 4)
-    if n.endswith(":shell"):
-        return hollow(sz, 1.5)
-    if n.endswith(":wrist_housing"):
-        return Box(*sz) - Rot(90, 0, 0) * Cylinder(28.7, sz[1])
-    s = Box(*sz)
-    r = min(sz) * 0.2
-    try:
-        return fillet(s.edges(), r)
-    except Exception:
-        return s
+    if q.cap:                                        # motor: wide body, narrower rear cover
+        d, long, end = q.cap
+        e = [0.0] * 3; k = "xyz".index(q.axis)
+        e[k] = -end * long / 2
+        s = at(e) * rod(q.axis, q.size[0], q.size[1] - long)
+        e[k] = end * (q.size[1] - long) / 2
+        return s + at(e) * rod(q.axis, d, long)
+    s = rod(q.axis, q.size[0], q.size[1])
+    return s - rod(q.axis, q.bore, q.size[1] * 1.2) if q.bore else s
 
 
-def place(g):
-    s = solid(g)
-    s = Location(tuple(v * MM for v in g["pos"]), _euler(*g["quat"])) * s
-    s.label = g["name"].replace(":", "__"); s.color = color(g["name"])
-    return s
+def flat_head(s, more=0.0):
+    """The cone of a flat screw head, level with the surface: twice the thread wide, 90 degrees."""
+    k, t = int(abs(s.head).argmax()), s.thread
+    turn = {0: Rot(0, 90 * s.head[0], 0), 1: Rot(-90 * s.head[1], 0, 0), 2: Rot(0 if s.head[2] > 0 else 180, 0, 0)}[k]
+    return at(s.at + s.head * (s.seat - t / 4)) * turn * Cone((t / 2 + more) * MM, (t + more) * MM, t / 2 * MM)
 
 
-def _euler(w, x, y, z):
-    """Intrinsic XYZ Euler angles in degrees, the convention build123d Location uses."""
-    r00, r01, r02 = 1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)
-    r12, r22 = 2 * (y * z - w * x), 1 - 2 * (x * x + y * y)
-    r10, r11 = 2 * (x * y + w * z), 1 - 2 * (x * x + z * z)
-    b = math.asin(max(-1, min(1, r02)))
-    if abs(r02) < 0.999999:
-        a, c = math.atan2(-r12, r22), math.atan2(-r01, r00)
-    else:
-        a, c = math.atan2(r10, r11), 0.0
-    return tuple(math.degrees(v) for v in (a, b, c))
+def solids(p=None):
+    """body -> [(name, solid in the body's frame)], left side and trunk."""
+    p = p or Params()
+    B, _ = parts_of(p)
+    holes = {}
+    for s in motor_screws(p) + plate_screws(p):
+        k, t = "xyz"[int(abs(s.head).argmax())], s.thread
+
+        def hole(part, d, a, b):                      # from a to b along the screw, 0 = where the two parts meet
+            holes.setdefault((s.body, piece_of(part)), []).append(at(s.at + s.head * (a + b) / 2) * rod(k, d, b - a))
+        hole(s.through, t + CLEAR / MM, -.0002, s.seat + .0002)
+        hole(s.through, HEAD * t + .0005, s.seat, s.seat + s.length + KEY)
+        if s.cone:
+            holes[s.body, piece_of(s.through)].append(flat_head(s, .00015))
+        if s.end == "" and s.into != "hand":
+            hole(s.into, t * (1.6 if s.nut else 0.84), -s.grip - .0015, .0002)
+    out = {}
+    for body, parts in B.items():
+        done = {}
+        for q in parts:
+            s = at(q.pos) * shape(q, p)
+            for axis, c, *size in q.cuts:
+                if axis == "box":
+                    s -= at(c) * Box(*(v * MM for v in size[0]))
+                else:
+                    d, l, keep = size
+                    s -= at(c) * (rod(axis, d, l) - rod(axis, keep, l * 1.1) if keep else rod(axis, d, l))
+            done.setdefault(piece_of(q.name), []).append(s)
+        res = []
+        for name, ss in done.items():
+            s = ss[0]
+            for x in ss[1:]:
+                s += x
+            for h in holes.get((body, name), ()):
+                s -= h
+            res.append((name, s))
+        out[body] = res
+    return out
+
+
+def volume(s):
+    return 0.0 if s is None else sum(x.volume for x in s) if isinstance(s, (list, tuple)) else s.volume
+
+
+def frame(b):
+    """Pose of a body as a build123d location."""
+    r, t = b["rot"], b["pos"]
+    return Location(Plane(origin=Vector(*(v * MM for v in t)), x_dir=Vector(r[0], r[3], r[6]), z_dir=Vector(r[2], r[5], r[8])))
 
 
 if __name__ == "__main__":
-    P = json.loads((ROOT / "results" / "poses.json").read_text())
     what = sys.argv[1]
+    S = solids()
     if what == "parts":
-        seen, d = [], OUT / "parts"; d.mkdir(exist_ok=True)
-        for g in P["drive"]:
-            body, part = g["name"].split(":")
-            if body.endswith("_R") or part.endswith("_R") or part in seen:
-                continue
-            seen.append(part); s = solid(g); s.label = part; s.color = color(g["name"])
-            export_step(s, str(d / f"{part}.step"))
-        print("parts:", len(seen))
-    else:
-        parts = [place(g) for g in P[what]]
-        asm = Compound(label=f"robot_{what}", children=parts)
-        export_step(asm, str(OUT / f"robot_{what}.step"))
-        b = asm.bounding_box()
-        clash, n = [], 0
-        boxes = [p.bounding_box() for p in parts]
-        for i in range(len(parts)):
-            for j in range(i + 1, len(parts)):
-                a_, b_ = boxes[i], boxes[j]
-                if any(tuple(a_.max)[k] <= tuple(b_.min)[k] + 0.05 or tuple(b_.max)[k] <= tuple(a_.min)[k] + 0.05 for k in range(3)):
+        d = OUT / "parts"; d.mkdir(exist_ok=True)
+        for f in d.glob("*.step"):
+            f.unlink()
+        loose, n = [], 0
+        for body, parts in S.items():
+            for name, s in parts:
+                if name.endswith("_R") or "_plug" in name:
                     continue
-                n += 1
-                both = parts[i] & parts[j]
-                vol = 0 if both is None else (sum(x.volume for x in both) if isinstance(both, (list, tuple)) else both.volume)
-                if vol > 20:
-                    clash.append((round(vol), parts[i].label, parts[j].label))
-        print(f"{what}: {n} touching or nearby pairs intersected as solids, {len(clash)} overlap by more than 20 mm3")
-        for c in sorted(clash, reverse=True):
-            print("   ", *c)
-        # Placement check against the simulator's own positions.
-        err = max((abs(p.bounding_box().center().X / MM - g["pos"][0]) + abs(p.bounding_box().center().Z / MM - g["pos"][2]))
-                  for p, g in zip(parts, P[what]) if not g["name"].endswith(":hand"))
-        print(f"{what}: {len(parts)} parts, L {b.size.X:.0f} x W {b.size.Y:.0f} x H {b.size.Z:.0f} mm, max placement error {err * 1000:.2f} mm")
+                k = len(s.solids())
+                if k != 1:
+                    loose.append((name, k))
+                s.label = name; s.color = color(name)
+                export_step(s, str(d / f"{name}.step")); n += 1
+        print(f"parts: {n} files, " + ("every one is a single solid" if not loose else f"NOT one solid: {loose}"))
+        sys.exit(1 if loose else 0)
+    if what == "screws":
+        bad, n = [], 0
+        for s in motor_screws() + plate_screws():
+            k, t = "xyz"[int(abs(s.head).argmax())], s.thread
+            part = lambda d, a, b: at(s.at + s.head * (a + b) / 2) * rod(k, d, b - a)
+            shaft, head, tip = part(t, .0002, s.seat - (t / 2 if s.cone else 0)), flat_head(s, -.0001) if s.cone else part(1.7 * t, s.seat + .0003, s.seat + 1.0 * t), part(.8 * t, -s.grip, -.0002)
+            seat = part(1.6 * t, s.seat - .0006, s.seat - .0001)                       # there must be metal under the head
+            for name, q in S[s.body]:
+                own, into = name == piece_of(s.through), name == piece_of(s.into)
+                if name == "hand" or "motor" in name or "_plug" in name and not own:
+                    continue
+                v = volume(head & q) + volume(shaft & q) + (volume(tip & q) if into else 0)
+                if v > 1:
+                    bad.append(f"{s.joint} {s.end}: {v:.0f} mm3 of {name} in the way at {(s.at * MM).round(1)}")
+                if own and not s.cone and volume(seat & q) < .55 * volume(seat) - volume(part(t + CLEAR / MM, s.seat - .0006, s.seat - .0001)) * .55:
+                    bad.append(f"{s.joint} {s.end}: hardly any metal under the head at {(s.at * MM).round(1)}")
+            n += 1
+        print(f"screws: {n} checked in the real solids, " + ("all of them fit" if not bad else f"{len(bad)} problems"))
+        for b in bad:
+            print("   ", b)
+        sys.exit(1 if bad else 0)
+    poses = json.loads((ROOT / "results" / "poses.json").read_text())[what]
+    placed = []
+    for body, parts in S.items():
+        for side in ("",) if body == "trunk" else ("_L", "_R"):
+            F = frame(poses[body + side])
+            for name, s in parts:
+                q = F * (mirror(s, Plane.XZ) if side == "_R" else s)
+                q.label = f"{body}{side}__{name}"; q.color = color(name)
+                placed.append((body + side, name, q))
+    asm = Compound(label=f"robot_{what}", children=[q for *_, q in placed])
+    export_step(asm, str(OUT / f"robot_{what}.step"))
+    clash, n = [], 0
+    box = [q.bounding_box() for *_, q in placed]
+    for i in range(len(placed)):
+        for j in range(i + 1, len(placed)):
+            if placed[i][0].endswith("_R") and placed[j][0].endswith("_R"):
+                continue                                                         # the mirror image of pairs already checked
+            if any(tuple(box[i].max)[k] <= tuple(box[j].min)[k] + .05 or tuple(box[j].max)[k] <= tuple(box[i].min)[k] + .05 for k in range(3)):
+                continue
+            if placed[i][0] == placed[j][0] and placed[i][1].replace("_motor", "_plug") == placed[j][1].replace("_motor", "_plug"):
+                continue                                                         # a plug goes into its motor
+            n += 1
+            v = volume(placed[i][2] & placed[j][2])
+            if v > 5:
+                clash.append((round(v), placed[i][2].label, placed[j][2].label))
+    b = asm.bounding_box()
+    print(f"{what}: {len(placed)} parts, L {b.size.X:.0f} x W {b.size.Y:.0f} x H {b.size.Z:.0f} mm. {n} neighbouring pairs compared as real solids, {len(clash)} cut into each other")
+    for c in sorted(clash, reverse=True):
+        print("   ", *c, "mm3")
+    sys.exit(1 if clash else 0)
