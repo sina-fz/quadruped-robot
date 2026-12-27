@@ -16,7 +16,7 @@ Wide RGB camera,1,40,40,"ESTIMATE, not quoted",faces forward when driving
 "Printed body shell and covers, PA-CF",1,150,150,"ESTIMATE, not quoted",about 1.5 kg of covers; not in the robot's weight
 "Ball bearing 6202-2RS, 15 x 35 x 11 mm",2,4,8,"ESTIMATE, not quoted",front hip bearings
 "Ball bearing 6701-2RS, 12 x 18 x 4 mm",2,6,12,"ESTIMATE, not quoted",far end of the hand hinge
-"Screws, class 8.8 or better, with thread lock",372,0.2,74,"ESTIMATE, not quoted","32 M3x6, 28 M3x8, 12 M3x10, 16 M3x25, 8 M3x30, 8 M4x8, 24 M4x10, 28 M4x12, 36 M4x14, 8 M4x16, 68 M4x18, 8 M4x20, 20 M4x25, 8 M5x12, 18 M5x14, 26 M5x18, 8 M5x20, 16 M5x30"
+"Screws, class 8.8 or better, with thread lock",372,0.2,74,"ESTIMATE, not quoted","32 M3x6, 20 M3x8, 20 M3x10, 16 M3x25, 8 M3x30, 8 M4x8, 24 M4x10, 28 M4x12, 36 M4x14, 8 M4x16, 64 M4x18, 12 M4x20, 20 M4x25, 26 M5x12, 18 M5x16, 8 M5x18, 8 M5x20, 16 M5x30"
 Rivet nuts M3,20,0.3,6,"ESTIMATE, not quoted",for threads in the thin sheet parts
 "Cable, plugs (XT30 2+2 and others), straps, foam",1,200,200,"ESTIMATE, not quoted",the cable routing is not designed yet
 "TOTAL before tax, shipping, spares",,,9097,"$5207 listed, $3890 estimated",robot mass 35.7 kg
