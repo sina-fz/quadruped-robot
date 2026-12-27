@@ -10,70 +10,120 @@
     <texture name="sky" type="skybox" builtin="gradient" rgb1=".85 .9 .95" rgb2=".6 .7 .8" width="64" height="256"/>
     <texture name="grid" type="2d" builtin="checker" rgb1=".92 .93 .94" rgb2=".84 .85 .87" width="256" height="256"/>
     <material name="grid" texture="grid" texrepeat="40 40" reflectance="0"/>
+    
+    
   </asset>
   <worldbody>
     <light mode="trackcom" directional="true" pos="-1 -1.5 4" dir=".3 .45 -1" diffuse=".75 .75 .75" specular=".1 .1 .1"/><geom name="floor" type="plane" size="20 20 .1" material="grid" contype="1" conaffinity="1"/>
     <body name="trunk" pos="0 0 0.45">
       <freejoint name="root"/>
       <site name="imu" pos="0.21 0 0"/>
-      <geom name="trunk:spine_frame" type="box" size="0.1715 0.07 0.045" pos="0.1835 0 0.01" mass="1.7" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
-      <geom name="trunk:shoulder_yoke" type="box" size="0.06 0.043 0.045" pos="0.416 0 0.01" mass="0.4" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
-      <geom name="trunk:rear_cage" type="box" size="0.095 0.07 0.004" pos="-0.04 0 0.066" mass="0.5" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
-      <geom name="trunk:shell" type="box" size="0.145 0.072 0.065" pos="0.21 0 0.01" mass="0.6" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
-      <geom name="trunk:battery_13s" type="box" size="0.085 0.065 0.0375" pos="0.1 0 0.01" mass="2.9" rgba=".20 .45 .75 1" contype="0" conaffinity="0"/>
-      <geom name="trunk:compute_power_can" type="box" size="0.06 0.065 0.03" pos="0.275 0 0.01" mass="0.9" rgba=".20 .45 .75 1" contype="0" conaffinity="0"/>
-      <geom name="trunk:wiring" type="box" size="0.1365 0.06 0.007" pos="0.21 0 0.0635" mass="0.8" rgba=".20 .45 .75 1" contype="0" conaffinity="0"/>
+      <geom name="trunk:spine_frame" type="box" size="0.1675 0.055 0.045" pos="0.1795 0 0.01" mass="1.38092" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
+      <geom name="trunk:front_plate" type="box" size="0.004 0.055 0.045" pos="0.351 0 0.01" mass="0.149688" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
+      <geom name="trunk:shoulder_yoke" type="box" size="0.0605 0.043 0.045" pos="0.4155 0 0.01" mass="0.4" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
+      <geom name="trunk:rear_bulkhead" type="box" size="0.003 0.108 0.0515" pos="-0.1117 0 0.0035" mass="0.174485" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
+      <geom name="trunk:rear_cage" type="box" size="0.0246 0.1 0.003" pos="-0.0901 0 0.058" mass="0.127526" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
+      <geom name="trunk:keel_top" type="box" size="0.06025 0.045 0.003" pos="-0.005 0 0.058" mass="0.140551" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
+      <geom name="trunk:keel_web" type="box" size="0.02285 0.0015 0.05" pos="-0.08585 0 0.005" mass="0.037017" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+      <geom name="trunk:keel" type="box" size="0.0326 0.01 0.05" pos="-0.0304 0 0.005" mass="0.128304" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
+      <geom name="trunk:hip_front_plate" type="box" size="0.005 0.052 0.045" pos="0.007 0 0.01" mass="0.151632" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
+      <geom name="trunk:hip_boss_L" type="cylinder" size="0.0255 0.006" euler="0 90 0" pos="0.006 0.055 0" mass="0.0350149" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+      <geom name="trunk:hip_boss_R" type="cylinder" size="0.0255 0.006" euler="0 90 0" pos="0.006 -0.055 0" mass="0.0350149" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+      <geom name="trunk:hip_bearing_L" type="cylinder" size="0.0175 0.0055" euler="0 90 0" pos="0.006 0.055 0" mass="0.047171" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+      <geom name="trunk:hip_bearing_R" type="cylinder" size="0.0175 0.0055" euler="0 90 0" pos="0.006 -0.055 0" mass="0.047171" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+      <geom name="trunk:shell" type="box" size="0.145 0.0565 0.065" pos="0.21 0 0.01" mass="0.55" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
+      <geom name="trunk:battery_13s" type="box" size="0.086 0.05 0.039" pos="0.1 0 0.01" mass="2.9" rgba=".20 .45 .75 1" contype="0" conaffinity="0"/>
+      <geom name="trunk:compute_power_can" type="box" size="0.065 0.05 0.0375" pos="0.28 0 0.01" mass="0.9" rgba=".20 .45 .75 1" contype="0" conaffinity="0"/>
+      <geom name="trunk:wiring" type="box" size="0.1365 0.05 0.007" pos="0.21 0 0.0635" mass="0.8" rgba=".20 .45 .75 1" contype="0" conaffinity="0"/>
+      <geom name="trunk:neck" type="cylinder" size="0.025 0.002" euler="0 90 0" pos="0.478 0 0.013" mass="0.03" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
       <geom name="trunk:sensor_head" type="box" size="0.05 0.06 0.045" pos="0.53 0 0.02" mass="0.4" rgba=".20 .45 .75 1" contype="1" conaffinity="1"/>
-      <geom name="trunk:hip_roll_motor_L" type="cylinder" size="0.053 0.0283" euler="0 90 0" pos="-0.095 0.055 0" mass="0.928" rgba=".16 .18 .22 1" contype="0" conaffinity="0"/>
-      <geom name="trunk:sh_pitch_motor_L" type="cylinder" size="0.053 0.0283" euler="90 0 0" pos="0.42 0.072 0" mass="0.928" rgba=".16 .18 .22 1" contype="0" conaffinity="0"/>
-      <geom name="trunk:hip_roll_motor_R" type="cylinder" size="0.053 0.0283" euler="0 90 0" pos="-0.095 -0.055 0" mass="0.928" rgba=".16 .18 .22 1" contype="0" conaffinity="0"/>
-      <geom name="trunk:sh_pitch_motor_R" type="cylinder" size="0.053 0.0283" euler="90 0 0" pos="0.42 -0.072 0" mass="0.928" rgba=".16 .18 .22 1" contype="0" conaffinity="0"/>
+      <geom name="trunk:hip_roll_motor_L" type="cylinder" size="0.053 0.021" euler="0 90 0" pos="-0.0877 0.055 0" mass="0.773662" rgba=".16 .18 .22 1" contype="0" conaffinity="0"/><geom name="trunk:hip_roll_motor_L.cap" type="cylinder" size="0.04015 0.0073" euler="0 90 0" pos="-0.116 0.055 0" mass="0.154338" rgba=".16 .18 .22 1" contype="0" conaffinity="0"/>
+      <geom name="trunk:sh_pitch_motor_L" type="cylinder" size="0.053 0.021" euler="90 0 0" pos="0.42 0.0793 0" mass="0.773662" rgba=".16 .18 .22 1" contype="0" conaffinity="0"/><geom name="trunk:sh_pitch_motor_L.cap" type="cylinder" size="0.04015 0.0073" euler="90 0 0" pos="0.42 0.051 0" mass="0.154338" rgba=".16 .18 .22 1" contype="0" conaffinity="0"/>
+      <geom name="trunk:shoulder_ring_L" type="cylinder" size="0.055 0.00765" euler="90 0 0" pos="0.42 0.05065 0" mass="0.0901185" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+      <geom name="trunk:hip_roll_motor_R" type="cylinder" size="0.053 0.021" euler="0 90 0" pos="-0.0877 -0.055 0" mass="0.773662" rgba=".16 .18 .22 1" contype="0" conaffinity="0"/><geom name="trunk:hip_roll_motor_R.cap" type="cylinder" size="0.04015 0.0073" euler="0 90 0" pos="-0.116 -0.055 0" mass="0.154338" rgba=".16 .18 .22 1" contype="0" conaffinity="0"/>
+      <geom name="trunk:sh_pitch_motor_R" type="cylinder" size="0.053 0.021" euler="90 0 0" pos="0.42 -0.0793 0" mass="0.773662" rgba=".16 .18 .22 1" contype="0" conaffinity="0"/><geom name="trunk:sh_pitch_motor_R.cap" type="cylinder" size="0.04015 0.0073" euler="90 0 0" pos="0.42 -0.051 0" mass="0.154338" rgba=".16 .18 .22 1" contype="0" conaffinity="0"/>
+      <geom name="trunk:shoulder_ring_R" type="cylinder" size="0.055 0.00765" euler="90 0 0" pos="0.42 -0.05065 0" mass="0.0901185" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
       <body name="hip_L" pos="0 0.055 0">
         <joint name="hip_roll_L" axis="1 0 0" armature="0.02" damping="0.05" frictionloss="0.72" limited="true" range="-25 25"/>
-        <geom name="hip_L:hip_bracket" type="box" size="0.0275 0.0225 0.04" pos="-0.0385 0.004 0" mass="0.25" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
-        <geom name="hip_L:hip_pitch_motor" type="cylinder" size="0.06 0.028" euler="90 0 0" pos="0 0.055 0" mass="1.51" rgba=".16 .18 .22 1" contype="0" conaffinity="0"/>
+        <geom name="hip_L:hip_flange" type="box" size="0.004 0.03125 0.032" pos="-0.0627 0.00925 0" mass="0.0864" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+        <geom name="hip_L:hip_lug" type="box" size="0.007 0.009 0.032" pos="-0.0597 0.0315 0" mass="0.0304819" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+        <geom name="hip_L:hip_ring" type="cylinder" size="0.059 0.00625" euler="90 0 0" pos="0 0.03425 0" mass="0.126827" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+        <geom name="hip_L:hip_pin" type="cylinder" size="0.011 0.0285" euler="0 90 0" pos="-0.0302 0 0" mass="0.0410967" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+        <geom name="hip_L:hip_journal" type="cylinder" size="0.0075 0.0061" euler="0 90 0" pos="0.0044 0 0" mass="0.00416523" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+        <geom name="hip_L:hip_pitch_motor" type="cylinder" size="0.06 0.02125" euler="90 0 0" pos="0 0.06175 0" mass="1.2593" rgba=".16 .18 .22 1" contype="0" conaffinity="0"/><geom name="hip_L:hip_pitch_motor.cap" type="cylinder" size="0.0475 0.00675" euler="90 0 0" pos="0 0.03375 0" mass="0.250702" rgba=".16 .18 .22 1" contype="0" conaffinity="0"/>
         <body name="thigh_L" pos="0 0.055 0">
           <joint name="hip_pitch_L" axis="0 -1 0" armature="0.04" damping="0.05" frictionloss="1.44" limited="true" range="-115 75"/>
-          <geom name="thigh_L:thigh_link" type="box" size="0.03 0.013 0.18" pos="0 0.042 -0.15" mass="0.45" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
-          <geom name="thigh_L:knee_motor" type="cylinder" size="0.06 0.028" euler="90 0 0" pos="0 0 -0.3" mass="1.51" rgba=".16 .18 .22 1" contype="1" conaffinity="1"/>
+          <geom name="thigh_L:thigh_link" type="box" size="0.03 0.013 0.18" pos="0 0.041 -0.15" mass="0.45366" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
+          <geom name="thigh_L:knee_plate" type="cylinder" size="0.059 0.0025" euler="90 0 0" pos="0 0.0305 -0.3" mass="0.0966643" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+          <geom name="thigh_L:knee_ring" type="cylinder" size="0.059 0.00675" euler="90 0 0" pos="0 0.02125 -0.3" mass="0.0821841" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+          <geom name="thigh_L:knee_motor" type="cylinder" size="0.06 0.02125" euler="90 0 0" pos="0 -0.00675 -0.3" mass="1.2593" rgba=".16 .18 .22 1" contype="1" conaffinity="1"/><geom name="thigh_L:knee_motor.cap" type="cylinder" size="0.0475 0.00675" euler="90 0 0" pos="0 0.02125 -0.3" mass="0.250702" rgba=".16 .18 .22 1" contype="1" conaffinity="1"/>
           <body name="shank_L" pos="0 0 -0.3">
-            <joint name="knee_L" axis="0 -1 0" armature="0.04" damping="0.05" frictionloss="1.44" limited="true" range="-150 5"/>
-            <geom name="shank_L:knee_output_plate" type="box" size="0.035 0.004 0.065" pos="0 -0.0325 -0.03" mass="0.08" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
-            <geom name="shank_L:shank_link" type="box" size="0.025 0.018 0.1345" pos="0 0 -0.1955" mass="0.27" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
-            <geom name="shank_L:rear_hub_motor" type="cylinder" size="0.044 0.02525" euler="90 0 0" pos="0 0.04325 -0.3" mass="0.615" rgba=".16 .18 .22 1" contype="0" conaffinity="0"/>
+            <joint name="knee_L" axis="0 -1 0" armature="0.04" damping="0.05" frictionloss="1.44" limited="true" range="-145 5"/>
+            <geom name="shank_L:knee_output_plate" type="box" size="0.03 0.004 0.0625" pos="0 -0.032 -0.0325" mass="0.1377" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
+            <geom name="shank_L:knee_spacer" type="box" size="0.025 0.005 0.016" pos="0 -0.023 -0.079" mass="0.03024" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
+            <geom name="shank_L:shank_link" type="box" size="0.025 0.018 0.141" pos="0 0 -0.204" mass="0.289739" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
+            <geom name="shank_L:rear_hub_ring" type="cylinder" size="0.046 0.008" euler="90 0 0" pos="0 0.026 -0.3" mass="0.0702611" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+            <geom name="shank_L:rear_hub_motor" type="cylinder" size="0.044 0.01725" euler="90 0 0" pos="0 0.05125 -0.3" mass="0.474857" rgba=".16 .18 .22 1" contype="0" conaffinity="0"/><geom name="shank_L:rear_hub_motor.cap" type="cylinder" size="0.0351 0.008" euler="90 0 0" pos="0 0.026 -0.3" mass="0.140143" rgba=".16 .18 .22 1" contype="0" conaffinity="0"/>
             <body name="rwheel_L" pos="0 0.04325 -0.3">
               <joint name="rear_wheel_L" axis="0 -1 0" armature="0.012" damping="0.05" frictionloss="0.432"/>
-              <geom name="rwheel_L:rear_wheel" class="tire" type="cylinder" size="0.09 0.0225" euler="90 0 0" pos="0 0 0" mass="0.45" rgba=".10 .10 .11 1" contype="1" conaffinity="1"/>
+              <geom name="rwheel_L:rear_wheel" class="tire" type="cylinder" size="0.09 0.0225" euler="90 0 0" pos="0 0 0" mass="0.329972" rgba=".10 .10 .11 1" contype="1" conaffinity="1"/>
+              <geom name="rwheel_L:rear_web" type="cylinder" size="0.076 0.0025" euler="90 0 0" pos="0 0.02775 0" mass="0.0808397" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+              <geom name="rwheel_L:rear_web_rim" type="cylinder" size="0.076 0.001375" euler="90 0 0" pos="0 0.023875 0" mass="0.0391882" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
             </body>
           </body>
         </body>
       </body>
       <body name="shoulder_L" pos="0.42 0.154 0">
         <joint name="sh_pitch_L" axis="0 -1 0" armature="0.02" damping="0.05" frictionloss="0.72" limited="true" range="-140 100"/>
-        <geom name="shoulder_L:shoulder_bracket" type="box" size="0.025 0.0225 0.035" pos="0 -0.003 0" mass="0.2" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
-        <geom name="shoulder_L:sh_roll_motor" type="cylinder" size="0.053 0.0283" euler="0 90 0" pos="0 0.075 0" mass="0.928" rgba=".16 .18 .22 1" contype="0" conaffinity="0"/>
-        <body name="shroll_L" pos="0 0.075 0">
+        <geom name="shoulder_L:shoulder_flange" type="box" size="0.028 0.003 0.028" pos="0 -0.0507 0" mass="0.0508032" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+        <geom name="shoulder_L:shoulder_arm" type="box" size="0.02 0.0376 0.03" pos="0.0028 -0.0101 0" mass="0.114515" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
+        <geom name="shoulder_L:shoulder_tab" type="box" size="0.006 0.0125 0.03" pos="-0.0197 0.03 0" mass="0.0486" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+        <geom name="shoulder_L:roll_ring" type="cylinder" size="0.055 0.004" euler="0 90 0" pos="-0.0177 0.0845 0" mass="0.0942416" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+        <geom name="shoulder_L:sh_roll_motor" type="cylinder" size="0.053 0.021" euler="0 90 0" pos="0.0073 0.0845 0" mass="0.773662" rgba=".16 .18 .22 1" contype="0" conaffinity="0"/><geom name="shoulder_L:sh_roll_motor.cap" type="cylinder" size="0.04015 0.0073" euler="0 90 0" pos="-0.021 0.0845 0" mass="0.154338" rgba=".16 .18 .22 1" contype="0" conaffinity="0"/>
+        <body name="shroll_L" pos="0 0.0845 0">
           <joint name="sh_roll_L" axis="1 0 0" armature="0.02" damping="0.05" frictionloss="0.72" limited="true" range="-20 100"/>
-          <geom name="shroll_L:arm_yaw_motor" type="cylinder" size="0.044 0.02525" euler="0 0 0" pos="0 0 -0.085" mass="0.615" rgba=".16 .18 .22 1" contype="1" conaffinity="1"/>
+          <geom name="shroll_L:arm_plate" type="box" size="0.004 0.022 0.04385" pos="0.0323 0 -0.02185" mass="0.0833501" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
+          <geom name="shroll_L:arm_shelf" type="cylinder" size="0.044 0.003" euler="0 0 0" pos="0 0 -0.0627" mass="0.0788243" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+          <geom name="shroll_L:yaw_ring" type="cylinder" size="0.046 0.008" euler="0 0 0" pos="0 0 -0.0737" mass="0.0702611" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+          <geom name="shroll_L:arm_yaw_motor" type="cylinder" size="0.044 0.01725" euler="0 0 0" pos="0 0 -0.09895" mass="0.474857" rgba=".16 .18 .22 1" contype="1" conaffinity="1"/><geom name="shroll_L:arm_yaw_motor.cap" type="cylinder" size="0.0351 0.008" euler="0 0 0" pos="0 0 -0.0737" mass="0.140143" rgba=".16 .18 .22 1" contype="1" conaffinity="1"/>
           <body name="upper_L" pos="0 0 0">
             <joint name="arm_yaw_L" axis="0 0 1" armature="0.012" damping="0.05" frictionloss="0.432" limited="true" range="-90 90"/>
-            <geom name="upper_L:upper_link" type="box" size="0.026 0.022 0.0525" pos="0 0 -0.1645" mass="0.3" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
-            <geom name="upper_L:elbow_motor" type="cylinder" size="0.053 0.0283" euler="90 0 0" pos="0 0 -0.27" mass="0.928" rgba=".16 .18 .22 1" contype="1" conaffinity="1"/>
+            <geom name="upper_L:yaw_plate" type="box" size="0.026 0.022 0.003" pos="0 0 -0.1192" mass="0.0370656" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
+            <geom name="upper_L:upper_link" type="box" size="0.026 0.022 0.0474" pos="0 0 -0.1696" mass="0.136462" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
+            <geom name="upper_L:elbow_ring" type="cylinder" size="0.055 0.004" euler="90 0 0" pos="0 -0.0177 -0.27" mass="0.0942416" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+            <geom name="upper_L:elbow_tab" type="box" size="0.026 0.004 0.013" pos="0 -0.0177 -0.215" mass="0.0292032" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+            <geom name="upper_L:elbow_motor" type="cylinder" size="0.053 0.021" euler="90 0 0" pos="0 0.0073 -0.27" mass="0.773662" rgba=".16 .18 .22 1" contype="1" conaffinity="1"/><geom name="upper_L:elbow_motor.cap" type="cylinder" size="0.04015 0.0073" euler="90 0 0" pos="0 -0.021 -0.27" mass="0.154338" rgba=".16 .18 .22 1" contype="1" conaffinity="1"/>
             <body name="fore_L" pos="0 0 -0.27">
-              <joint name="elbow_L" axis="0 -1 0" armature="0.02" damping="0.05" frictionloss="0.72" limited="true" range="-5 145"/>
-              <geom name="fore_L:elbow_output_plate" type="box" size="0.03 0.004 0.0575" pos="0 0.0325 -0.027" mass="0.06" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
-              <geom name="fore_L:fore_link" type="box" size="0.0225 0.018 0.0955" pos="0 0 -0.1495" mass="0.14" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
-              <geom name="fore_L:wrist_housing" type="box" size="0.035 0.02605 0.035" pos="0 0 -0.28" mass="0.1" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
+              <joint name="elbow_L" axis="0 -1 0" armature="0.02" damping="0.05" frictionloss="0.72" limited="true" range="-5 115"/>
+              <geom name="fore_L:elbow_output_plate" type="box" size="0.025 0.004 0.0525" pos="0 0.0323 -0.032" mass="0.09639" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
+              <geom name="fore_L:elbow_spacer" type="box" size="0.0225 0.00515 0.014" pos="0 0.02315 -0.0705" mass="0.0245284" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
+              <geom name="fore_L:fore_link" type="box" size="0.0225 0.018 0.09935" pos="0 0 -0.15785" mass="0.195239" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
+              <geom name="fore_L:wrist_housing" type="cylinder" size="0.032 0.02605" euler="90 0 0" pos="0 0 -0.28" mass="0.0796703" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
+              <geom name="fore_L:wrist_wall" type="box" size="0.025 0.0025 0.047" pos="0 0.02855 -0.28" mass="0.06345" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
+              <geom name="fore_L:front_hub_ring" type="cylinder" size="0.046 0.008" euler="90 0 0" pos="0 0.03905 -0.28" mass="0.0702611" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
               <geom name="fore_L:wrist_motor" type="cylinder" size="0.0285 0.02605" euler="90 0 0" pos="0 0 -0.28" mass="0.31" rgba=".16 .18 .22 1" contype="0" conaffinity="0"/>
-              <geom name="fore_L:front_hub_motor" type="cylinder" size="0.044 0.02525" euler="90 0 0" pos="0 0.0513 -0.28" mass="0.615" rgba=".16 .18 .22 1" contype="0" conaffinity="0"/>
-              <body name="hand_L" pos="0 -0.0568 -0.28">
-                <joint name="wrist_L" axis="0 -1 0" armature="0.001" damping="0.05" frictionloss="0.168" limited="true" range="-10 190"/>
-                <geom name="hand_L:hand_adapter" type="box" size="0.025 0.0225 0.02" pos="0 0.0078 0" mass="0.08" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
-                <geom name="hand_L:hand" type="box" size="0.0475 0.02675 0.099" pos="0 0 -0.119" mass="0.39" rgba=".95 .55 .15 1" contype="1" conaffinity="1"/>
+              <geom name="fore_L:front_hub_motor" type="cylinder" size="0.044 0.01725" euler="90 0 0" pos="0 0.0643 -0.28" mass="0.474857" rgba=".16 .18 .22 1" contype="0" conaffinity="0"/><geom name="fore_L:front_hub_motor.cap" type="cylinder" size="0.0351 0.008" euler="90 0 0" pos="0 0.03905 -0.28" mass="0.140143" rgba=".16 .18 .22 1" contype="0" conaffinity="0"/>
+              <geom name="fore_L:tray_side" type="box" size="0.03685 0.001 0.08" pos="-0.01435 -0.019 -0.16" mass="0.0382061" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+              <geom name="fore_L:tray_back" type="box" size="0.001 0.039025 0.08" pos="-0.0522 -0.057025 -0.16" mass="0.0404611" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
+              <geom name="fore_L:tray_cheek" type="box" size="0.0366 0.001 0.08" pos="-0.0146 -0.09505 -0.16" mass="0.0379469" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
+              <geom name="fore_L:cheek_end" type="box" size="0.018 0.001 0.029" pos="0 -0.09505 -0.269" mass="0.00958392" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
+              <geom name="fore_L:cheek_boss" type="cylinder" size="0.014 0.0025" euler="90 0 0" pos="0 -0.09655 -0.28" mass="0.00487732" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+              <geom name="fore_L:hinge_bearing" type="cylinder" size="0.009 0.002" euler="90 0 0" pos="0 -0.09655 -0.28" mass="0.00308756" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+              <body name="hand_L" pos="0 0 -0.28">
+                <joint name="wrist_L" axis="0 -1 0" armature="0.001" damping="0.05" frictionloss="0.168" limited="true" range="-10 181"/>
+                <geom name="hand_L:hinge_disc" type="cylinder" size="0.0205 0.003" euler="90 0 0" pos="0 -0.02905 0" mass="0.0213881" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+                <geom name="hand_L:hinge_arm" type="box" size="0.008 0.0295 0.0105" pos="0 -0.06155 0" mass="0.0535248" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+                <geom name="hand_L:hinge_rib_1" type="box" size="0.00225 0.0295 0.00425" pos="-0.00575 -0.06155 -0.01475" mass="0.00609322" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+                <geom name="hand_L:hinge_rib_2" type="box" size="0.00225 0.0295 0.00425" pos="0.00575 -0.06155 -0.01475" mass="0.00609322" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+                <geom name="hand_L:hinge_pin" type="cylinder" size="0.006 0.00375" euler="90 0 0" pos="0 -0.0948 0" mass="0.00151091" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+                <geom name="hand_L:hand_shelf" type="box" size="0.026 0.025 0.0025" pos="-0.0169 -0.0561 -0.0215" mass="0.02808" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+                <geom name="hand_L:hand" type="box" size="0.059 0.0305 0.099" pos="-0.0113 -0.06055 -0.123" mass="0.39" rgba=".95 .55 .15 1" contype="1" conaffinity="1"/>
               </body>
-              <body name="fwheel_L" pos="0 0.0513 -0.28">
+              <body name="fwheel_L" pos="0 0.0563 -0.28">
                 <joint name="front_wheel_L" axis="0 -1 0" armature="0.012" damping="0.05" frictionloss="0.432"/>
-                <geom name="fwheel_L:front_wheel" class="tire" type="cylinder" size="0.09 0.0225" euler="90 0 0" pos="0 0 0" mass="0.45" rgba=".10 .10 .11 1" contype="1" conaffinity="1"/>
+                <geom name="fwheel_L:front_wheel" class="tire" type="cylinder" size="0.09 0.0225" euler="90 0 0" pos="0 0 0" mass="0.329972" rgba=".10 .10 .11 1" contype="1" conaffinity="1"/>
+                <geom name="fwheel_L:front_web" type="cylinder" size="0.076 0.0025" euler="90 0 0" pos="0 0.02775 0" mass="0.0808397" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+                <geom name="fwheel_L:front_web_rim" type="cylinder" size="0.076 0.001375" euler="90 0 0" pos="0 0.023875 0" mass="0.0391882" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
               </body>
             </body>
           </body>
@@ -81,50 +131,85 @@
       </body>
       <body name="hip_R" pos="0 -0.055 0">
         <joint name="hip_roll_R" axis="-1 0 0" armature="0.02" damping="0.05" frictionloss="0.72" limited="true" range="-25 25"/>
-        <geom name="hip_R:hip_bracket" type="box" size="0.0275 0.0225 0.04" pos="-0.0385 -0.004 0" mass="0.25" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
-        <geom name="hip_R:hip_pitch_motor" type="cylinder" size="0.06 0.028" euler="90 0 0" pos="0 -0.055 0" mass="1.51" rgba=".16 .18 .22 1" contype="0" conaffinity="0"/>
+        <geom name="hip_R:hip_flange" type="box" size="0.004 0.03125 0.032" pos="-0.0627 -0.00925 0" mass="0.0864" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+        <geom name="hip_R:hip_lug" type="box" size="0.007 0.009 0.032" pos="-0.0597 -0.0315 0" mass="0.0304819" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+        <geom name="hip_R:hip_ring" type="cylinder" size="0.059 0.00625" euler="90 0 0" pos="0 -0.03425 0" mass="0.126827" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+        <geom name="hip_R:hip_pin" type="cylinder" size="0.011 0.0285" euler="0 90 0" pos="-0.0302 0 0" mass="0.0410967" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+        <geom name="hip_R:hip_journal" type="cylinder" size="0.0075 0.0061" euler="0 90 0" pos="0.0044 0 0" mass="0.00416523" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+        <geom name="hip_R:hip_pitch_motor" type="cylinder" size="0.06 0.02125" euler="90 0 0" pos="0 -0.06175 0" mass="1.2593" rgba=".16 .18 .22 1" contype="0" conaffinity="0"/><geom name="hip_R:hip_pitch_motor.cap" type="cylinder" size="0.0475 0.00675" euler="90 0 0" pos="0 -0.03375 0" mass="0.250702" rgba=".16 .18 .22 1" contype="0" conaffinity="0"/>
         <body name="thigh_R" pos="0 -0.055 0">
           <joint name="hip_pitch_R" axis="0 -1 0" armature="0.04" damping="0.05" frictionloss="1.44" limited="true" range="-115 75"/>
-          <geom name="thigh_R:thigh_link" type="box" size="0.03 0.013 0.18" pos="0 -0.042 -0.15" mass="0.45" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
-          <geom name="thigh_R:knee_motor" type="cylinder" size="0.06 0.028" euler="90 0 0" pos="0 0 -0.3" mass="1.51" rgba=".16 .18 .22 1" contype="1" conaffinity="1"/>
+          <geom name="thigh_R:thigh_link" type="box" size="0.03 0.013 0.18" pos="0 -0.041 -0.15" mass="0.45366" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
+          <geom name="thigh_R:knee_plate" type="cylinder" size="0.059 0.0025" euler="90 0 0" pos="0 -0.0305 -0.3" mass="0.0966643" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+          <geom name="thigh_R:knee_ring" type="cylinder" size="0.059 0.00675" euler="90 0 0" pos="0 -0.02125 -0.3" mass="0.0821841" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+          <geom name="thigh_R:knee_motor" type="cylinder" size="0.06 0.02125" euler="90 0 0" pos="0 0.00675 -0.3" mass="1.2593" rgba=".16 .18 .22 1" contype="1" conaffinity="1"/><geom name="thigh_R:knee_motor.cap" type="cylinder" size="0.0475 0.00675" euler="90 0 0" pos="0 -0.02125 -0.3" mass="0.250702" rgba=".16 .18 .22 1" contype="1" conaffinity="1"/>
           <body name="shank_R" pos="0 0 -0.3">
-            <joint name="knee_R" axis="0 -1 0" armature="0.04" damping="0.05" frictionloss="1.44" limited="true" range="-150 5"/>
-            <geom name="shank_R:knee_output_plate" type="box" size="0.035 0.004 0.065" pos="0 0.0325 -0.03" mass="0.08" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
-            <geom name="shank_R:shank_link" type="box" size="0.025 0.018 0.1345" pos="0 0 -0.1955" mass="0.27" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
-            <geom name="shank_R:rear_hub_motor" type="cylinder" size="0.044 0.02525" euler="90 0 0" pos="0 -0.04325 -0.3" mass="0.615" rgba=".16 .18 .22 1" contype="0" conaffinity="0"/>
+            <joint name="knee_R" axis="0 -1 0" armature="0.04" damping="0.05" frictionloss="1.44" limited="true" range="-145 5"/>
+            <geom name="shank_R:knee_output_plate" type="box" size="0.03 0.004 0.0625" pos="0 0.032 -0.0325" mass="0.1377" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
+            <geom name="shank_R:knee_spacer" type="box" size="0.025 0.005 0.016" pos="0 0.023 -0.079" mass="0.03024" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
+            <geom name="shank_R:shank_link" type="box" size="0.025 0.018 0.141" pos="0 0 -0.204" mass="0.289739" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
+            <geom name="shank_R:rear_hub_ring" type="cylinder" size="0.046 0.008" euler="90 0 0" pos="0 -0.026 -0.3" mass="0.0702611" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+            <geom name="shank_R:rear_hub_motor" type="cylinder" size="0.044 0.01725" euler="90 0 0" pos="0 -0.05125 -0.3" mass="0.474857" rgba=".16 .18 .22 1" contype="0" conaffinity="0"/><geom name="shank_R:rear_hub_motor.cap" type="cylinder" size="0.0351 0.008" euler="90 0 0" pos="0 -0.026 -0.3" mass="0.140143" rgba=".16 .18 .22 1" contype="0" conaffinity="0"/>
             <body name="rwheel_R" pos="0 -0.04325 -0.3">
               <joint name="rear_wheel_R" axis="0 -1 0" armature="0.012" damping="0.05" frictionloss="0.432"/>
-              <geom name="rwheel_R:rear_wheel" class="tire" type="cylinder" size="0.09 0.0225" euler="90 0 0" pos="0 0 0" mass="0.45" rgba=".10 .10 .11 1" contype="1" conaffinity="1"/>
+              <geom name="rwheel_R:rear_wheel" class="tire" type="cylinder" size="0.09 0.0225" euler="90 0 0" pos="0 0 0" mass="0.329972" rgba=".10 .10 .11 1" contype="1" conaffinity="1"/>
+              <geom name="rwheel_R:rear_web" type="cylinder" size="0.076 0.0025" euler="90 0 0" pos="0 -0.02775 0" mass="0.0808397" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+              <geom name="rwheel_R:rear_web_rim" type="cylinder" size="0.076 0.001375" euler="90 0 0" pos="0 -0.023875 0" mass="0.0391882" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
             </body>
           </body>
         </body>
       </body>
       <body name="shoulder_R" pos="0.42 -0.154 0">
         <joint name="sh_pitch_R" axis="0 -1 0" armature="0.02" damping="0.05" frictionloss="0.72" limited="true" range="-140 100"/>
-        <geom name="shoulder_R:shoulder_bracket" type="box" size="0.025 0.0225 0.035" pos="0 0.003 0" mass="0.2" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
-        <geom name="shoulder_R:sh_roll_motor" type="cylinder" size="0.053 0.0283" euler="0 90 0" pos="0 -0.075 0" mass="0.928" rgba=".16 .18 .22 1" contype="0" conaffinity="0"/>
-        <body name="shroll_R" pos="0 -0.075 0">
+        <geom name="shoulder_R:shoulder_flange" type="box" size="0.028 0.003 0.028" pos="0 0.0507 0" mass="0.0508032" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+        <geom name="shoulder_R:shoulder_arm" type="box" size="0.02 0.0376 0.03" pos="0.0028 0.0101 0" mass="0.114515" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
+        <geom name="shoulder_R:shoulder_tab" type="box" size="0.006 0.0125 0.03" pos="-0.0197 -0.03 0" mass="0.0486" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+        <geom name="shoulder_R:roll_ring" type="cylinder" size="0.055 0.004" euler="0 90 0" pos="-0.0177 -0.0845 0" mass="0.0942416" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+        <geom name="shoulder_R:sh_roll_motor" type="cylinder" size="0.053 0.021" euler="0 90 0" pos="0.0073 -0.0845 0" mass="0.773662" rgba=".16 .18 .22 1" contype="0" conaffinity="0"/><geom name="shoulder_R:sh_roll_motor.cap" type="cylinder" size="0.04015 0.0073" euler="0 90 0" pos="-0.021 -0.0845 0" mass="0.154338" rgba=".16 .18 .22 1" contype="0" conaffinity="0"/>
+        <body name="shroll_R" pos="0 -0.0845 0">
           <joint name="sh_roll_R" axis="-1 0 0" armature="0.02" damping="0.05" frictionloss="0.72" limited="true" range="-20 100"/>
-          <geom name="shroll_R:arm_yaw_motor" type="cylinder" size="0.044 0.02525" euler="0 0 0" pos="0 0 -0.085" mass="0.615" rgba=".16 .18 .22 1" contype="1" conaffinity="1"/>
+          <geom name="shroll_R:arm_plate" type="box" size="0.004 0.022 0.04385" pos="0.0323 0 -0.02185" mass="0.0833501" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
+          <geom name="shroll_R:arm_shelf" type="cylinder" size="0.044 0.003" euler="0 0 0" pos="0 0 -0.0627" mass="0.0788243" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+          <geom name="shroll_R:yaw_ring" type="cylinder" size="0.046 0.008" euler="0 0 0" pos="0 0 -0.0737" mass="0.0702611" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+          <geom name="shroll_R:arm_yaw_motor" type="cylinder" size="0.044 0.01725" euler="0 0 0" pos="0 0 -0.09895" mass="0.474857" rgba=".16 .18 .22 1" contype="1" conaffinity="1"/><geom name="shroll_R:arm_yaw_motor.cap" type="cylinder" size="0.0351 0.008" euler="0 0 0" pos="0 0 -0.0737" mass="0.140143" rgba=".16 .18 .22 1" contype="1" conaffinity="1"/>
           <body name="upper_R" pos="0 0 0">
             <joint name="arm_yaw_R" axis="0 0 -1" armature="0.012" damping="0.05" frictionloss="0.432" limited="true" range="-90 90"/>
-            <geom name="upper_R:upper_link" type="box" size="0.026 0.022 0.0525" pos="0 0 -0.1645" mass="0.3" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
-            <geom name="upper_R:elbow_motor" type="cylinder" size="0.053 0.0283" euler="90 0 0" pos="0 0 -0.27" mass="0.928" rgba=".16 .18 .22 1" contype="1" conaffinity="1"/>
+            <geom name="upper_R:yaw_plate" type="box" size="0.026 0.022 0.003" pos="0 0 -0.1192" mass="0.0370656" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
+            <geom name="upper_R:upper_link" type="box" size="0.026 0.022 0.0474" pos="0 0 -0.1696" mass="0.136462" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
+            <geom name="upper_R:elbow_ring" type="cylinder" size="0.055 0.004" euler="90 0 0" pos="0 0.0177 -0.27" mass="0.0942416" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+            <geom name="upper_R:elbow_tab" type="box" size="0.026 0.004 0.013" pos="0 0.0177 -0.215" mass="0.0292032" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+            <geom name="upper_R:elbow_motor" type="cylinder" size="0.053 0.021" euler="90 0 0" pos="0 -0.0073 -0.27" mass="0.773662" rgba=".16 .18 .22 1" contype="1" conaffinity="1"/><geom name="upper_R:elbow_motor.cap" type="cylinder" size="0.04015 0.0073" euler="90 0 0" pos="0 0.021 -0.27" mass="0.154338" rgba=".16 .18 .22 1" contype="1" conaffinity="1"/>
             <body name="fore_R" pos="0 0 -0.27">
-              <joint name="elbow_R" axis="0 -1 0" armature="0.02" damping="0.05" frictionloss="0.72" limited="true" range="-5 145"/>
-              <geom name="fore_R:elbow_output_plate" type="box" size="0.03 0.004 0.0575" pos="0 -0.0325 -0.027" mass="0.06" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
-              <geom name="fore_R:fore_link" type="box" size="0.0225 0.018 0.0955" pos="0 0 -0.1495" mass="0.14" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
-              <geom name="fore_R:wrist_housing" type="box" size="0.035 0.02605 0.035" pos="0 0 -0.28" mass="0.1" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
+              <joint name="elbow_R" axis="0 -1 0" armature="0.02" damping="0.05" frictionloss="0.72" limited="true" range="-5 115"/>
+              <geom name="fore_R:elbow_output_plate" type="box" size="0.025 0.004 0.0525" pos="0 -0.0323 -0.032" mass="0.09639" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
+              <geom name="fore_R:elbow_spacer" type="box" size="0.0225 0.00515 0.014" pos="0 -0.02315 -0.0705" mass="0.0245284" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
+              <geom name="fore_R:fore_link" type="box" size="0.0225 0.018 0.09935" pos="0 0 -0.15785" mass="0.195239" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
+              <geom name="fore_R:wrist_housing" type="cylinder" size="0.032 0.02605" euler="90 0 0" pos="0 0 -0.28" mass="0.0796703" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
+              <geom name="fore_R:wrist_wall" type="box" size="0.025 0.0025 0.047" pos="0 -0.02855 -0.28" mass="0.06345" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
+              <geom name="fore_R:front_hub_ring" type="cylinder" size="0.046 0.008" euler="90 0 0" pos="0 -0.03905 -0.28" mass="0.0702611" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
               <geom name="fore_R:wrist_motor" type="cylinder" size="0.0285 0.02605" euler="90 0 0" pos="0 0 -0.28" mass="0.31" rgba=".16 .18 .22 1" contype="0" conaffinity="0"/>
-              <geom name="fore_R:front_hub_motor" type="cylinder" size="0.044 0.02525" euler="90 0 0" pos="0 -0.0513 -0.28" mass="0.615" rgba=".16 .18 .22 1" contype="0" conaffinity="0"/>
-              <body name="hand_R" pos="0 0.0568 -0.28">
-                <joint name="wrist_R" axis="0 -1 0" armature="0.001" damping="0.05" frictionloss="0.168" limited="true" range="-10 190"/>
-                <geom name="hand_R:hand_adapter" type="box" size="0.025 0.0225 0.02" pos="0 -0.0078 0" mass="0.08" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
-                <geom name="hand_R:hand" type="box" size="0.0475 0.02675 0.099" pos="0 0 -0.119" mass="0.39" rgba=".95 .55 .15 1" contype="1" conaffinity="1"/>
+              <geom name="fore_R:front_hub_motor" type="cylinder" size="0.044 0.01725" euler="90 0 0" pos="0 -0.0643 -0.28" mass="0.474857" rgba=".16 .18 .22 1" contype="0" conaffinity="0"/><geom name="fore_R:front_hub_motor.cap" type="cylinder" size="0.0351 0.008" euler="90 0 0" pos="0 -0.03905 -0.28" mass="0.140143" rgba=".16 .18 .22 1" contype="0" conaffinity="0"/>
+              <geom name="fore_R:tray_side" type="box" size="0.03685 0.001 0.08" pos="-0.01435 0.019 -0.16" mass="0.0382061" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+              <geom name="fore_R:tray_back" type="box" size="0.001 0.039025 0.08" pos="-0.0522 0.057025 -0.16" mass="0.0404611" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
+              <geom name="fore_R:tray_cheek" type="box" size="0.0366 0.001 0.08" pos="-0.0146 0.09505 -0.16" mass="0.0379469" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
+              <geom name="fore_R:cheek_end" type="box" size="0.018 0.001 0.029" pos="0 0.09505 -0.269" mass="0.00958392" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
+              <geom name="fore_R:cheek_boss" type="cylinder" size="0.014 0.0025" euler="90 0 0" pos="0 0.09655 -0.28" mass="0.00487732" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+              <geom name="fore_R:hinge_bearing" type="cylinder" size="0.009 0.002" euler="90 0 0" pos="0 0.09655 -0.28" mass="0.00308756" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+              <body name="hand_R" pos="0 0 -0.28">
+                <joint name="wrist_R" axis="0 -1 0" armature="0.001" damping="0.05" frictionloss="0.168" limited="true" range="-10 181"/>
+                <geom name="hand_R:hinge_disc" type="cylinder" size="0.0205 0.003" euler="90 0 0" pos="0 0.02905 0" mass="0.0213881" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+                <geom name="hand_R:hinge_arm" type="box" size="0.008 0.0295 0.0105" pos="0 0.06155 0" mass="0.0535248" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+                <geom name="hand_R:hinge_rib_1" type="box" size="0.00225 0.0295 0.00425" pos="-0.00575 0.06155 -0.01475" mass="0.00609322" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+                <geom name="hand_R:hinge_rib_2" type="box" size="0.00225 0.0295 0.00425" pos="0.00575 0.06155 -0.01475" mass="0.00609322" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+                <geom name="hand_R:hinge_pin" type="cylinder" size="0.006 0.00375" euler="90 0 0" pos="0 0.0948 0" mass="0.00151091" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+                <geom name="hand_R:hand_shelf" type="box" size="0.026 0.025 0.0025" pos="-0.0169 0.0561 -0.0215" mass="0.02808" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+                <geom name="hand_R:hand" type="box" size="0.059 0.0305 0.099" pos="-0.0113 0.06055 -0.123" mass="0.39" rgba=".95 .55 .15 1" contype="1" conaffinity="1"/>
               </body>
-              <body name="fwheel_R" pos="0 -0.0513 -0.28">
+              <body name="fwheel_R" pos="0 -0.0563 -0.28">
                 <joint name="front_wheel_R" axis="0 -1 0" armature="0.012" damping="0.05" frictionloss="0.432"/>
-                <geom name="fwheel_R:front_wheel" class="tire" type="cylinder" size="0.09 0.0225" euler="90 0 0" pos="0 0 0" mass="0.45" rgba=".10 .10 .11 1" contype="1" conaffinity="1"/>
+                <geom name="fwheel_R:front_wheel" class="tire" type="cylinder" size="0.09 0.0225" euler="90 0 0" pos="0 0 0" mass="0.329972" rgba=".10 .10 .11 1" contype="1" conaffinity="1"/>
+                <geom name="fwheel_R:front_web" type="cylinder" size="0.076 0.0025" euler="90 0 0" pos="0 -0.02775 0" mass="0.0808397" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+                <geom name="fwheel_R:front_web_rim" type="cylinder" size="0.076 0.001375" euler="90 0 0" pos="0 -0.023875 0" mass="0.0391882" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
               </body>
             </body>
           </body>

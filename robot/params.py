@@ -8,6 +8,7 @@ z = up, all four limbs hanging straight down. Standing up is a +90 deg nose-up
 pitch, so the belly becomes the chest and the front limbs become arms.
 Units: m, kg, N.m, rad unless a name says otherwise.
 """
+import math
 from dataclasses import dataclass, field, replace
 
 RPM = 0.10471975511965977
@@ -49,9 +50,9 @@ JOINT_ACTUATOR = {
 }
 # Degrees.
 JOINT_RANGE = {
-    "hip_roll": (-25, 25), "hip_pitch": (-115, 75), "knee": (-150, 5),
+    "hip_roll": (-25, 25), "hip_pitch": (-115, 75), "knee": (-145, 5),
     "sh_pitch": (-140, 100), "sh_roll": (-20, 100), "arm_yaw": (-90, 90),
-    "elbow": (-5, 145), "wrist": (-10, 190),
+    "elbow": (-5, 115), "wrist": (-10, 181),        # 181: the folded hand rests on the back wall of its slot
 }
 
 
@@ -65,14 +66,18 @@ class Params:
     wheel_r: float = 0.090
     wheel_w: float = 0.045
     y_leg: float = 0.110       # rear leg plane
-    y_arm: float = 0.229       # front limb plane (wider, so arms pass outside the knees)
-    trunk_w: float = 0.144
+    y_arm: float = 0.2385      # front limb plane (wider, so arms pass outside the knees)
+    trunk_w: float = 0.113     # narrow, so the hip motors have room to swing sideways
     trunk_h: float = 0.13
     battery_x: float = 0.10    # battery centre, measured from the hip axis
-    hand_len: float = 0.198    # Aero Hand Open envelope: 198 x 95 x 53.5 mm
-    hand_w: float = 0.095
-    hand_t: float = 0.0535
-    hand_adapter: float = 0.020
+    # Aero Hand Open, measured on the maker's CAD and jointed model with the thumb folded across the palm. The palm alone is 95 x 53.5 mm.
+    hand_len: float = 0.198
+    hand_w: float = 0.118
+    hand_t: float = 0.061
+    hand_x: float = -0.0113    # centre of that box, from the hinge axis: shifted towards the open side of the slot
+    hand_fx: float = -0.0169   # centre of the hand's mounting flange (4 x M3 on 38 mm)
+    hand_flange_y: float = -0.0561
+    hand_adapter: float = 0.024
     payload: float = 0.0       # kg held in EACH hand
     extra_mass: float = 0.0    # kg of unplanned trunk mass (robustness test)
     cover_wall: float = 0.0    # m, wall of the printed covers in skin.py. 0 = looks only, no weight
@@ -94,84 +99,316 @@ class Part:
     axis: str = "z"  # cylinder axis
     kind: str = "structure"  # structure | actuator | electronics | wheel | hand
     collide: bool = True
+    bore: float = 0.0   # hole through a cylinder. The physics ignores it; the CAD and the mass do not
+    wall: float = 0.0   # wall of a rectangular tube; 0 = solid
+    along: str = "z"    # which way the tube runs
+    holes: tuple = ()   # round holes through a plate: (how far off-centre on its two other axes, diameter)
+    cuts: tuple = ()    # bores of its neighbours in the same ONE_PIECE that also cut through this shape: (axis, centre, diameter, length)
+    cap: tuple = ()     # motors: (diameter of the rear cover, its length, which end it is on)
 
 
-def _motor(name, act, pos, axis, collide=True):
-    return Part(name, "cyl", (act.dia, act.length), pos, act.mass, axis, "actuator", collide)
+ALU, STEEL = 2700.0, 7800.0      # kg/m^3
+
+
+def metal(name, shape, size, pos, axis="z", bore=0.0, wall=0.0, fill=1.0, collide=True, along="z", extra=0.0, rho=ALU, holes=()):
+    """A structural part whose mass is its volume x density. fill: share left after lightening pockets.
+    along: which way a tube runs. extra: end plugs and welds, kg."""
+    if shape == "box":
+        v = math.prod(size)
+        if wall:
+            v -= math.prod(s if "xyz"[i] == along else s - 2 * wall for i, s in enumerate(size))
+        v -= sum(math.pi / 4 * h[-1] ** 2 * min(size) for h in holes)
+    else:
+        v = math.pi / 4 * (size[0] ** 2 - bore ** 2) * size[1]
+    return Part(name, shape, tuple(size), tuple(pos), v * rho * fill + extra, axis, "structure", collide, bore, wall, along, holes)
+
+
+def _motor(name, act, pos, axis, collide=True, sign=1):
+    """sign: which way the turning face points along the axis."""
+    f = MOTOR_FACES[act.name]
+    return Part(name, "cyl", (act.dia, act.length), pos, act.mass, axis, "actuator", collide,
+                cap=(f["cap"], act.length - f["plane"], -sign) if f["cap"] else ())
+
+
+# ---- how each motor is bolted on ------------------------------------------------------------------------------------
+@dataclass(frozen=True)
+class Face:
+    """Screw pattern, measured in RobStride's STEP files and manuals (see docs/build.md)."""
+    n: int
+    screw: float        # m, thread diameter
+    circle: float       # m, bolt circle
+    angles: tuple = ()  # degrees; empty = evenly spaced
+
+
+# out: the turning face. back: the free threaded holes on the rear of the housing. plane: turning face to the rear mounting surface.
+# cap: the round cover that sticks out behind that surface, so a flat plate cannot reach the holes and needs a ring.
+# bumps: what else stands up from that surface, so the bracket needs a pocket there: (angles, radius, pocket diameter, pocket depth).
+#        On the RS03 and RS06 these are the heads of the motor's own screws, on the RS04 the plug.
+MOTOR_FACES = {
+    "RS00": dict(out=Face(6, .003, .027), back=Face(4, .003, .038, (45, 135, 225, 315)), plane=.0521, cap=0.0, bumps=()),
+    "RS03": dict(out=Face(6, .004, .03036), back=Face(4, .004, .098, (23, 157, 203, 337)), plane=.0420, cap=.0803,
+                 bumps=((67, 113, 247, 293), .049, .0080, .0043)),
+    "RS04": dict(out=Face(9, .005, .036), back=Face(10, .004, .106, tuple(21 + 36 * i for i in range(10))), plane=.0425, cap=.0950,
+                 bumps=((-69,), .053, .0245, .0135)),
+    "RS06": dict(out=Face(6, .004, .024), back=Face(4, .003, .082, (67, 113, 247, 293)), plane=.0345, cap=.0702,
+                 bumps=((23, 157, 203, 337), .041, .0066, .0033)),
+}
+
+
+def on_motor(motor, sign, angle, radius, behind):
+    """A point on a motor, in the frame of the body it is bolted to: angle in the motor's own frame, distance behind its turning face."""
+    k = "xyz".index(motor.axis)
+    i, h = [c for c in range(3) if c != k]
+    hand = sign if motor.axis == "y" else -sign        # looking at the back of the motor, angles run the other way
+    X = list(motor.pos)
+    X[k] += sign * (motor.size[1] / 2 - behind)
+    X[i] += radius * math.cos(math.radians(angle)); X[h] += hand * radius * math.sin(math.radians(angle))
+    return X
+
+
+@dataclass(frozen=True)
+class Mount:
+    """One joint. The motor's housing is bolted to `held`, and its turning face to `turns`."""
+    body: str           # body the housing belongs to
+    motor: str
+    held: str           # part the rear screws go through
+    child: str          # body that turns
+    turns: str          # part bolted to the turning face
+    sign: int           # which way the turning face points along the motor's axis
+    turn: float = 0.0   # degrees the rear pattern is rotated
+
+
+MOUNTS = {
+    "hip_roll": Mount("trunk", "hip_roll_motor_L", "rear_bulkhead", "hip", "hip_flange", 1),
+    "hip_pitch": Mount("hip", "hip_pitch_motor", "hip_ring", "thigh", "thigh_link", 1),
+    "knee": Mount("thigh", "knee_motor", "knee_ring", "shank", "knee_output_plate", -1),
+    "rear_wheel": Mount("shank", "rear_hub_motor", "rear_hub_ring", "rwheel", "rear_web", 1),
+    "sh_pitch": Mount("trunk", "sh_pitch_motor_L", "shoulder_ring_L", "shoulder", "shoulder_flange", 1),
+    "sh_roll": Mount("shoulder", "sh_roll_motor", "roll_ring", "shroll", "arm_plate", 1),
+    "arm_yaw": Mount("shroll", "arm_yaw_motor", "yaw_ring", "upper", "yaw_plate", -1),
+    "elbow": Mount("upper", "elbow_motor", "elbow_ring", "fore", "elbow_output_plate", 1, 90),
+    "wrist": Mount("fore", "wrist_motor", "wrist_wall", "hand", "hinge_disc", -1),
+    "front_wheel": Mount("fore", "front_hub_motor", "front_hub_ring", "fwheel", "front_web", 1),
+}
+
+# Shapes that are machined or welded into one part. The real part count is this list plus the parts not named here.
+ONE_PIECE = {
+    "frame": ("rear_bulkhead", "rear_cage", "keel_top", "keel_web", "keel", "hip_front_plate", "hip_boss_L", "hip_boss_R", "spine_frame", "front_plate"),
+    "hip_bracket": ("hip_flange", "hip_lug", "hip_ring", "hip_pin", "hip_journal"),
+    "shoulder_bracket": ("shoulder_flange", "shoulder_arm", "shoulder_tab", "roll_ring"),
+    "arm_bracket": ("arm_plate", "arm_shelf", "yaw_ring"),
+    "thigh_tube": ("thigh_link", "knee_plate", "knee_ring"),
+    "shank_tube": ("shank_link", "rear_hub_ring"),
+    "upper_arm": ("yaw_plate", "upper_link", "elbow_tab", "elbow_ring"),
+    "forearm": ("fore_link", "wrist_housing", "wrist_wall", "front_hub_ring"),
+    "hand_slot": ("tray_side", "tray_back", "tray_cheek", "cheek_end", "cheek_boss"),
+    "hand_hinge": ("hinge_disc", "hinge_arm", "hinge_rib_1", "hinge_rib_2", "hinge_pin", "hand_shelf"),
+    "rear_hub": ("rear_web", "rear_web_rim"), "front_hub": ("front_web", "front_web_rim"),
+}
+# How the other parts are fixed: (part, part): (number of screws, thread in m, circle if they sit on one). Motor screws are in MOTOR_FACES.
+SCREWED = {
+    ("front_plate", "shoulder_yoke"): (8, .005), ("shoulder_yoke", "shoulder_ring_L"): (4, .005), ("shoulder_yoke", "shoulder_ring_R"): (4, .005),
+    ("shoulder_yoke", "neck"): (4, .004), ("neck", "sensor_head"): (4, .004), ("spine_frame", "shell"): (8, .003),
+    ("knee_output_plate", "knee_spacer"): (4, .005), ("knee_spacer", "shank_link"): (4, .005),
+    ("elbow_output_plate", "elbow_spacer"): (4, .005), ("elbow_spacer", "fore_link"): (4, .005),
+    ("fore_link", "tray_side"): (6, .003), ("hand_shelf", "hand"): (4, .003, .038),
+    ("rear_web_rim", "rear_wheel"): (8, .004), ("front_web_rim", "front_wheel"): (8, .004),
+}
+PRESSED = (("hip_boss_L", "hip_bearing_L"), ("hip_boss_R", "hip_bearing_R"), ("cheek_boss", "hinge_bearing"))
+STRAPPED = (("spine_frame", "battery_13s"), ("spine_frame", "compute_power_can"), ("spine_frame", "wiring"))      # on foam pads
+# Joints whose load would bend the motor too much: a pin on the turning part runs in a second bearing on the other side.
+SECOND_BEARING = {"hip_roll": ("hip_journal", "hip_bearing_L"), "wrist": ("hinge_pin", "hinge_bearing")}
 
 
 def bodies(p: Params):
     """Body tree: name -> (parent, joint kind, joint axis, offset from parent, parts).
 
-    Limb bodies are defined for the LEFT side (+y); the generators mirror them.
+    Limb bodies are defined for the LEFT side (+y); the generators mirror them. Parts of one body are bolted together,
+    so they must touch. robot/connected.py checks that, and that every motor is really bolted on at both ends.
     """
     a = p.act
+    F = {j: MOTOR_FACES[x.name] for j, x in a.items()}
+    half = {j: x.length / 2 for j, x in a.items()}
+    rear = lambda j: half[j] - F[j]["plane"]           # rear mounting surface, measured from the motor's centre towards the turning face
     tl = p.trunk
+
+    # ---- body
+    x_hr, y_hr = -0.095, 0.055                         # hip roll motor
+    x_face, x_back = x_hr + half["hip_roll"], x_hr + rear("hip_roll")
+    y_sp = 0.072                                       # shoulder pitch motor
+    top = 0.055                                        # top of the spine frame
     trunk = [
-        # Hollow box: battery and electronics sit inside it. It stops short of the shoulder motors.
-        Part("spine_frame", "box", (tl - 0.077, p.trunk_w - 0.004, 0.09), (0.012 + (tl - 0.077) / 2, 0, 0.01), 1.70),
-        Part("shoulder_yoke", "box", (0.12, 0.086, 0.09), (tl - 0.004, 0, 0.01), 0.40),   # between the shoulder motors
-        Part("rear_cage", "box", (0.19, 0.14, 0.008), (-0.040, 0, 0.066), 0.50),
-        Part("shell", "box", (tl - 0.13, p.trunk_w, p.trunk_h), (tl / 2, 0, 0.01), 0.60),
-        Part("battery_13s", "box", (0.17, 0.13, 0.075), (p.battery_x, 0, 0.01), 2.90, kind="electronics", collide=False),
-        Part("compute_power_can", "box", (0.12, 0.13, 0.06), (tl - 0.145, 0, 0.01), 0.90, kind="electronics", collide=False),
-        Part("wiring", "box", (tl * 0.65, 0.12, 0.014), (tl / 2, 0, 0.0635), 0.80, kind="electronics", collide=False),
+        # Aluminium tube: battery and electronics sit inside it. It stops short of the shoulder motors.
+        metal("spine_frame", "box", (tl - 0.085, p.trunk_w - 0.003, 0.09), (0.012 + (tl - 0.085) / 2, 0, 0.01), wall=0.004, along="x", fill=0.85, extra=0.20),
+        metal("front_plate", "box", (0.008, p.trunk_w - 0.003, 0.09), (tl - 0.069, 0, 0.01), fill=0.7),        # closes the tube; the shoulders screw to it
+        Part("shoulder_yoke", "box", (0.121, 0.086, 0.09), (tl - 0.0045, 0, 0.01), 0.40),   # between the shoulder motors
+        # Hips. The two roll motors bolt to the bulkhead. The keel and the top plates carry that load into the spine frame.
+        metal("rear_bulkhead", "box", (0.006, 0.216, 0.103), (x_back - 0.003, 0, 0.0035), fill=0.9,
+              holes=((y_hr, -0.0035, 0.0809), (-y_hr, -0.0035, 0.0809))),                                             # for the motors' rear covers
+        metal("rear_cage", "box", (-0.0655 - x_back + 0.006, 0.200, 0.006), ((x_back - 0.006 - 0.0655) / 2, 0, top + 0.003), fill=0.8),
+        metal("keel_top", "box", (0.1205, 0.090, 0.006), (-0.0050, 0, top + 0.003), fill=0.8),               # narrow, so the hips can roll
+        metal("keel_web", "box", (-0.063 - x_back, 0.003, 0.100), ((x_back - 0.063) / 2, 0, 0.005), collide=False),        # passes between the motors
+        metal("keel", "box", (0.0652, 0.020, 0.100), (-0.0304, 0, 0.005), wall=0.003, along="z"),
+        metal("hip_front_plate", "box", (0.010, 0.104, 0.090), (0.007, 0, 0.010), fill=0.6),
+        *(metal(f"hip_boss_{s}", "cyl", (0.051, 0.012), (0.006, sy * y_hr, 0), "x", bore=0.035, collide=False) for s, sy in (("L", 1), ("R", -1))),
+        *(metal(f"hip_bearing_{s}", "cyl", (0.035, 0.011), (0.006, sy * y_hr, 0), "x", bore=0.015, collide=False, rho=STEEL, fill=0.7) for s, sy in (("L", 1), ("R", -1))),   # 6202
+        Part("shell", "box", (tl - 0.13, p.trunk_w, p.trunk_h), (tl / 2, 0, 0.01), 0.55, wall=0.0015, along="x"),
+        Part("battery_13s", "box", (0.172, 0.100, 0.078), (p.battery_x, 0, 0.01), 2.90, kind="electronics", collide=False),
+        Part("compute_power_can", "box", (0.13, 0.100, 0.075), (tl - 0.140, 0, 0.01), 0.90, kind="electronics", collide=False),
+        Part("wiring", "box", (tl * 0.65, 0.10, 0.014), (tl / 2, 0, 0.0635), 0.80, kind="electronics", collide=False),
+        Part("neck", "cyl", (0.050, 0.004), (tl + 0.058, 0, 0.013), 0.03, "x", collide=False),
         Part("sensor_head", "box", (0.10, 0.12, 0.09), (tl + 0.11, 0, 0.02), 0.40, kind="electronics"),
     ]
     if p.extra_mass:
         trunk.append(Part("extra_mass", "box", (0.1, 0.1, 0.05), (tl / 2, 0, 0.01), p.extra_mass, collide=False))
+    ring = lambda name, j, pos, axis, h, fill=0.6, od=None: metal(
+        name, "cyl", (od or {"RS03": .110, "RS04": .118, "RS06": .092}[a[j].name], h), pos, axis, bore=F[j]["cap"] + 0.0006, fill=fill, collide=False)
+    y_sb = y_sp + rear("sh_pitch")
+
+    def wheel(n):
+        """Tyre and rim around the motor, and the web that carries them: it bolts to the turning face, outside the motor."""
+        h = half[f"{n}_wheel"]
+        web = [metal(f"{n}_web", "cyl", (0.152, 0.005), (0, h + 0.0025, 0), "y", fill=0.33, collide=False),
+               metal(f"{n}_web_rim", "cyl", (0.152, h - p.wheel_w / 2), (0, (h + p.wheel_w / 2) / 2, 0), "y", bore=0.128, collide=False)]
+        return [Part(f"{n}_wheel", "cyl", (2 * p.wheel_r, p.wheel_w), (0, 0, 0), 0.45 - sum(x.mass for x in web), "y", "wheel", bore=0.128)] + web
+
     for s, sy in (("L", 1), ("R", -1)):
-        trunk.append(_motor(f"hip_roll_motor_{s}", a["hip_roll"], (-0.095, sy * 0.055, 0.0), "x", False))
-        trunk.append(_motor(f"sh_pitch_motor_{s}", a["sh_pitch"], (tl, sy * 0.072, 0.0), "y", False))
+        trunk.append(_motor(f"hip_roll_motor_{s}", a["hip_roll"], (x_hr, sy * y_hr, 0.0), "x", False))
+        trunk.append(_motor(f"sh_pitch_motor_{s}", a["sh_pitch"], (tl, sy * y_sp, 0.0), "y", False, sy))
+        trunk.append(ring(f"shoulder_ring_{s}", "sh_pitch", (tl, sy * (0.043 + y_sb) / 2, 0.0), "y", y_sb - 0.043, 0.5))
 
-    zr = p.wheel_r
-    fw = p.wheel_w
-    # The rear hub motor sits outboard of the shank, inside the wheel.
-    y_wr = 0.018 + a["rear_wheel"].length / 2
-    # The front hub motor sits outboard of the wrist motor, inside the wheel, on the same axis.
-    y_wf = a["wrist"].length / 2 + a["front_wheel"].length / 2
-    y_hand = -(a["wrist"].length / 2 + 0.004 + p.hand_t / 2)
-
-    rear = {
-        "hip": ("trunk", "hip_roll", "x", (0, 0.055, 0), [
-            Part("hip_bracket", "box", (0.055, 0.045, 0.08), (-0.0385, 0.004, 0), 0.25, collide=False),
-            _motor("hip_pitch_motor", a["hip_pitch"], (0, p.y_leg - 0.055, 0), "y", False)]),
-        "thigh": ("hip", "hip_pitch", "y", (0, p.y_leg - 0.055, 0), [
-            # Single-sided plate outboard of both motors, so the upright thigh clears the hip-roll motor.
-            Part("thigh_link", "box", (0.060, 0.026, p.thigh + 0.06), (0, 0.042, -p.thigh / 2), 0.45),
-            _motor("knee_motor", a["knee"], (0, 0, -p.thigh), "y")]),
+    # ---- back leg. Origin of each body is its joint axis.
+    y_hp = p.y_leg - y_hr                              # hip pitch motor, from the roll axis
+    y_hb = y_hp + rear("hip_pitch")
+    y_wr = 0.018 + half["rear_wheel"]                  # the wheel motor sits outboard of the shank, inside the wheel
+    zr, fw = p.wheel_r, p.wheel_w
+    y_kb = -rear("knee")                               # the knee motor's turning face points inboard
+    S = p.shank
+    rear_leg = {
+        "hip": ("trunk", "hip_roll", "x", (0, y_hr, 0), [
+            # One machined L. A flange on the roll motor, a ring behind the pitch motor, and a front pin in a second bearing.
+            metal("hip_flange", "box", (0.008, 0.0625, 0.064), (x_face + 0.004, y_hb - 0.0625 / 2, 0), collide=False),
+            metal("hip_lug", "box", (0.014, 0.018, 0.064), (x_face + 0.007, y_hb - 0.009, 0), fill=0.7, collide=False),
+            ring("hip_ring", "hip_pitch", (0, y_hb - 0.00625, 0), "y", 0.0125, 1.0),
+            metal("hip_pin", "cyl", (0.022, 0.0570), (x_face + 0.008 + 0.0570 / 2, 0, 0), "x", bore=0.012, collide=False),
+            metal("hip_journal", "cyl", (0.015, 0.0122), (x_face + 0.0650 + 0.0122 / 2, 0, 0), "x", bore=0.008, collide=False),
+            _motor("hip_pitch_motor", a["hip_pitch"], (0, y_hp, 0), "y", False)]),
+        "thigh": ("hip", "hip_pitch", "y", (0, y_hp, 0), [
+            # Single-sided tube outboard of both motors, so the upright thigh clears the hip-roll motor.
+            metal("thigh_link", "box", (0.060, 0.026, p.thigh + 0.06), (0, half["hip_pitch"] + 0.013, -p.thigh / 2), wall=0.0025, extra=0.06),
+            metal("knee_plate", "cyl", (0.118, 0.005), (0, half["knee"] + 0.0025, -p.thigh), "y", bore=0.030, fill=0.7, collide=False),        # backs the whole ring
+            ring("knee_ring", "knee", (0, (y_kb + half["knee"]) / 2, -p.thigh), "y", half["knee"] - y_kb),
+            _motor("knee_motor", a["knee"], (0, 0, -p.thigh), "y", sign=-1)]),
         "shank": ("thigh", "knee", "y", (0, 0, -p.thigh), [
-            Part("knee_output_plate", "box", (0.070, 0.008, 0.130), (0, -0.0325, -0.030), 0.08),   # bolts to the motor output, inboard
-            Part("shank_link", "box", (0.050, 0.036, p.shank - 0.031), (0, 0, -0.061 - (p.shank - 0.031) / 2), 0.27),
-            _motor("rear_hub_motor", a["rear_wheel"], (0, y_wr, -p.shank), "y", False)]),
-        "rwheel": ("shank", "rear_wheel", "y", (0, y_wr, -p.shank), [
-            Part("rear_wheel", "cyl", (2 * zr, fw), (0, 0, 0), 0.45, "y", "wheel")]),
+            metal("knee_output_plate", "box", (0.060, 0.008, 0.125), (0, -half["knee"] - 0.004, -0.0325), fill=0.85),
+            metal("knee_spacer", "box", (0.050, 0.010, 0.032), (0, -0.023, -0.079), fill=0.7),                # joins the plate to the tube
+            metal("shank_link", "box", (0.050, 0.036, S - 0.018), (0, 0, -0.063 - (S - 0.018) / 2), wall=0.002, extra=0.04),
+            ring("rear_hub_ring", "rear_wheel", (0, (0.018 + y_wr + rear("rear_wheel")) / 2, -S), "y", y_wr + rear("rear_wheel") - 0.018),
+            _motor("rear_hub_motor", a["rear_wheel"], (0, y_wr, -S), "y", False)]),
+        "rwheel": ("shank", "rear_wheel", "y", (0, y_wr, -S), [
+            *wheel("rear")]),
     }
+
+    # ---- front limb: leg while driving, arm while standing
+    y_ro = p.y_arm - 0.154                             # roll motor, from the shoulder body's origin (which is 154 mm out)
+    y_fl = y_sp + half["sh_pitch"] - 0.154             # turning face of the pitch motor
+    x_ro, x_rb = half["sh_roll"], rear("sh_roll")
+    z_yt = -0.0657                                     # top of the yaw motor, under the roll motor
+    z_yaw = z_yt - half["arm_yaw"]
+    z_yo = z_yaw - half["arm_yaw"]                     # turning face of the yaw motor
+    U, L = p.upper, p.fore
+    y_eb = rear("elbow")
+    w = half["wrist"]
+    wall = 0.005                                       # the wrist motor and the wheel motor bolt to the two sides of this wall
+    y_wf = w + wall + half["front_wheel"]
+    arm_in, arm_out = y_fl + 0.006, y_ro - 0.057       # shoulder tube: from the flange to just short of the roll motor
+    hf, hb = p.hand_flange_y, -w - 0.004               # hb: outer face of the hand, which passes 4 mm from the motor
+    y_hc = hb - p.hand_t / 2                           # centre of the hand
+    y_ch = hb - p.hand_t - 0.003                       # inside of the cheek plate
+    arm = -y_ch - 0.003 - w - 0.006                    # hinge arm, from the disc to 3 mm short of the cheek
+    x_tray = -(p.hand_x + p.hand_w / 2) - 0.0035       # back wall of the slot, forearm frame
+    t = 0.002                                          # the slot is one bent sheet
+    z_t0, z_t1 = -L + 0.040, -0.080                    # the slot, from just above the wrist to below the elbow motor
+    zc, zl = (z_t0 + z_t1) / 2, z_t1 - z_t0
     front = {
-        "shoulder": ("trunk", "sh_pitch", "y", (tl, p.y_arm - 0.075, 0), [
-            Part("shoulder_bracket", "box", (0.05, 0.045, 0.07), (0, -0.003, 0), 0.20, collide=False),
-            _motor("sh_roll_motor", a["sh_roll"], (0, 0.075, 0), "x", False)]),
-        "shroll": ("shoulder", "sh_roll", "x", (0, 0.075, 0), [
-            _motor("arm_yaw_motor", a["arm_yaw"], (0, 0, -0.085), "z")]),
+        "shoulder": ("trunk", "sh_pitch", "y", (tl, 0.154, 0), [
+            metal("shoulder_flange", "box", (0.056, 0.006, 0.056), (0, y_fl + 0.003, 0), collide=False),
+            metal("shoulder_arm", "box", (0.040, arm_out - arm_in, 0.060), (0.0028, (arm_in + arm_out) / 2, 0), wall=0.003, along="y"),
+            metal("shoulder_tab", "box", (0.012, 0.025, 0.060), (x_rb - 0.006, arm_out + 0.0025, 0), collide=False),   # joins the tube to the ring
+            ring("roll_ring", "sh_roll", (x_rb - 0.004, y_ro, 0), "x", 0.008, 1.0),
+            _motor("sh_roll_motor", a["sh_roll"], (0, y_ro, 0), "x", False)]),
+        "shroll": ("shoulder", "sh_roll", "x", (0, y_ro, 0), [
+            metal("arm_plate", "box", (0.008, 0.044, 0.022 - z_yt), (x_ro + 0.004, 0, (0.022 + z_yt) / 2)),
+            metal("arm_shelf", "cyl", (0.088, 0.006), (0, 0, z_yt + 0.003), "z", fill=0.8, collide=False),
+            ring("yaw_ring", "arm_yaw", (0, 0, (z_yt + z_yaw - rear("arm_yaw")) / 2), "z", z_yt - z_yaw + rear("arm_yaw")),
+            _motor("arm_yaw_motor", a["arm_yaw"], (0, 0, z_yaw), "z", sign=-1)]),
         "upper": ("shroll", "arm_yaw", "z", (0, 0, 0), [
-            Part("upper_link", "box", (0.052, 0.044, p.upper - 0.165), (0, 0, -0.112 - (p.upper - 0.165) / 2), 0.30),
-            _motor("elbow_motor", a["elbow"], (0, 0, -p.upper), "y")]),
-        "fore": ("upper", "elbow", "y", (0, 0, -p.upper), [
-            Part("elbow_output_plate", "box", (0.060, 0.008, 0.115), (0, 0.0325, -0.027), 0.06),
-            Part("fore_link", "box", (0.045, 0.036, p.fore - 0.089), (0, 0, -0.054 - (p.fore - 0.089) / 2), 0.14),
-            # Sleeve around the wrist motor. The hub motor bolts to its outboard face, so wheel load goes
-            # wheel -> hub motor bearing -> sleeve -> forearm and never through the wrist motor.
-            Part("wrist_housing", "box", (0.070, a["wrist"].length, 0.070), (0, 0, -p.fore), 0.10),
-            _motor("wrist_motor", a["wrist"], (0, 0, -p.fore), "y", False),
-            _motor("front_hub_motor", a["front_wheel"], (0, y_wf, -p.fore), "y", False)]),
-        "hand": ("fore", "wrist", "y", (0, y_hand, -p.fore), [
-            Part("hand_adapter", "box", (0.05, 0.045, 0.04), (0, 0.0078, 0), 0.08, collide=False),   # reaches the wrist motor
-            Part("hand", "box", (p.hand_w, p.hand_t, p.hand_len),
-                 (0, 0, -p.hand_adapter - p.hand_len / 2), 0.39 + p.payload, kind="hand")]),
-        "fwheel": ("fore", "front_wheel", "y", (0, y_wf, -p.fore), [
-            Part("front_wheel", "cyl", (2 * zr, fw), (0, 0, 0), 0.45, "y", "wheel")]),
+            metal("yaw_plate", "box", (0.052, 0.044, 0.006), (0, 0, z_yo - 0.003)),
+            metal("upper_link", "box", (0.052, 0.044, U - 0.059 + z_yo), (0, 0, (z_yo - 0.006 - U + 0.053) / 2), wall=0.0025, extra=0.02),
+            ring("elbow_ring", "elbow", (0, y_eb - 0.004, -U), "y", 0.008, 1.0),
+            metal("elbow_tab", "box", (0.052, 0.008, 0.026), (0, y_eb - 0.004, -U + 0.055), collide=False),            # joins the tube to the ring
+            _motor("elbow_motor", a["elbow"], (0, 0, -U), "y")]),
+        "fore": ("upper", "elbow", "y", (0, 0, -U), [
+            metal("elbow_output_plate", "box", (0.050, 0.008, 0.105), (0, half["elbow"] + 0.004, -0.032), fill=0.85),
+            metal("elbow_spacer", "box", (0.045, half["elbow"] - 0.018, 0.028), (0, (half["elbow"] + 0.018) / 2, -0.0705), fill=0.7),
+            metal("fore_link", "box", (0.045, 0.036, L - 0.0813), (0, 0, -0.0585 - (L - 0.0813) / 2), wall=0.002, extra=0.03),   # cut round at the wrist and welded to the sleeve
+            # Wrist. The hinge motor sits in a sleeve and bolts to the wall from the wheel side; then the wheel motor goes on
+            # over those screws. Wheel load goes wheel -> its motor -> ring -> wall -> forearm, never through the hinge motor.
+            metal("wrist_housing", "cyl", (0.064, 2 * w), (0, 0, -L), "y", bore=a["wrist"].dia + 0.0004, fill=0.9),
+            metal("wrist_wall", "box", (0.050, wall, 0.094), (0, w + wall / 2, -L)),
+            ring("front_hub_ring", "front_wheel", (0, (w + wall + y_wf + rear("front_wheel")) / 2, -L), "y", half["front_wheel"] + rear("front_wheel")),
+            _motor("wrist_motor", a["wrist"], (0, 0, -L), "y", False, -1),
+            _motor("front_hub_motor", a["front_wheel"], (0, y_wf, -L), "y", False),
+            # The slot: one bent aluminium sheet, bolted to the forearm. Its inner side is the cheek that holds the far end of the hinge.
+            metal("tray_side", "box", (0.0225 - x_tray, t, zl), ((0.0225 + x_tray) / 2, -0.018 - t / 2, zc), fill=0.6, collide=False),
+            metal("tray_back", "box", (t, -0.018 - y_ch + t, zl), (x_tray - t / 2, (-0.018 + y_ch - t) / 2, zc), fill=0.6),
+            metal("tray_cheek", "box", (0.022 - x_tray, t, zl), ((0.022 + x_tray) / 2, y_ch - t / 2, zc), fill=0.6),
+            metal("cheek_end", "box", (0.036, t, 0.058), (0, y_ch - t / 2, -L + 0.0110), fill=0.85),
+            metal("cheek_boss", "cyl", (0.028, 0.005), (0, y_ch - 0.0025, -L), "y", bore=0.018, collide=False),
+            metal("hinge_bearing", "cyl", (0.018, 0.004), (0, y_ch - t - 0.0005, -L), "y", bore=0.012, collide=False, rho=STEEL, fill=0.7)]),   # 6701
+        "hand": ("fore", "wrist", "y", (0, 0, -L), [
+            # The hinge bracket: disc on the motor, arm across, pin in the cheek bearing, and a shelf the hand bolts to.
+            metal("hinge_disc", "cyl", (0.041, 0.006), (0, -w - 0.003, 0), "y", collide=False),
+            # The arm is one block with a channel under it: the channel lets a screwdriver reach the sixth disc screw.
+            metal("hinge_arm", "box", (0.016, arm, 0.021), (0, y_ch + 0.003 + arm / 2, 0), collide=False),
+            *(metal(f"hinge_rib_{i}", "box", (0.0045, arm, 0.0085), (x, y_ch + 0.003 + arm / 2, -0.01475), collide=False) for i, x in ((1, -0.00575), (2, 0.00575))),
+            metal("hinge_pin", "cyl", (0.012, 0.0075), (0, y_ch + 0.003 - 0.00375, 0), "y", bore=0.007, collide=False),   # hollow, for the hand's cable
+            metal("hand_shelf", "box", (0.052, 0.050, 0.005), (p.hand_fx, hf, -p.hand_adapter + 0.0025), fill=0.8, collide=False),
+            Part("hand", "box", (p.hand_w, p.hand_t, p.hand_len), (p.hand_x, y_hc, -p.hand_adapter - p.hand_len / 2), 0.39 + p.payload, kind="hand")]),
+        "fwheel": ("fore", "front_wheel", "y", (0, y_wf, -L), [
+            *wheel("front")]),
     }
-    return trunk, rear, front
+    tree = {"trunk": trunk, **{k: v[4] for k, v in {**rear_leg, **front}.items()}}
+    done = {k: pockets(one_piece(v), k, p) for k, v in tree.items()}
+    return done["trunk"], {k: (*v[:4], done[k]) for k, v in rear_leg.items()}, {k: (*v[:4], done[k]) for k, v in front.items()}
+
+
+def pockets(parts, body, p):
+    """Cut room into each motor's bracket for the bumps on the back of that motor."""
+    cut = {}
+    for j, mt in MOUNTS.items():
+        f = MOTOR_FACES[p.act[j].name]
+        if mt.body != body or not f["bumps"]:
+            continue
+        mo = next(q for q in parts if q.name == mt.motor)
+        angles, r, dia, deep = f["bumps"]
+        group = next((v for v in ONE_PIECE.values() if mt.held in v), (mt.held,))
+        for a in angles:
+            c = (mo.axis, tuple(on_motor(mo, mt.sign, a + mt.turn, r, f["plane"] + deep / 2 - 0.0005)), dia, deep + 0.001)
+            for n in group:
+                cut.setdefault(n, []).append(c)
+                if mt.motor.endswith("_L"):                        # the right side is the mirror image
+                    cut.setdefault(n[:-2] + "_R" if n.endswith("_L") else n, []).append((c[0], (c[1][0], -c[1][1], c[1][2]), *c[2:]))
+    return [replace(q, cuts=q.cuts + tuple(cut.get(q.name, ()))) for q in parts]
+
+
+def one_piece(parts):
+    """Shapes cut or welded into one part share their bores: the ring's bore also goes through the tab that overlaps it."""
+    res = []
+    for q in parts:
+        mates = next((v for v in ONE_PIECE.values() if q.name in v), ())
+        res.append(replace(q, cuts=tuple((x.axis, x.pos, x.bore, x.size[1]) for x in parts if x.name in mates and x.bore and x.name != q.name)))
+    return res
 
 
 def total_mass(p: Params):

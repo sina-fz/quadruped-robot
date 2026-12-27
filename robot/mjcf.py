@@ -1,5 +1,6 @@
 """Generate the MuJoCo model from params.py. Free-floating base, no welds or mocap."""
 import math
+from dataclasses import replace
 import mujoco
 from params import Params, bodies, JOINT_RANGE
 from skin import covers, cover_mass, MATERIALS
@@ -25,6 +26,14 @@ def _geom(part, sy, body, hide=False):
         e = {"x": "0 90 0", "y": "90 0 0", "z": "0 0 0"}[part.axis]
         shape = f'type="cylinder" size="{part.size[0] / 2:.6g} {part.size[1] / 2:.6g}" euler="{e}"'
     fr = ' class="tire"' if part.kind == "wheel" else ""
+    if part.cap:                               # a motor: the wide body, and behind it the narrower rear cover
+        dia, long, end = part.cap
+        k, (d0, h) = "xyz".index(part.axis), part.size
+        va, vb = d0 ** 2 * (h - long), dia ** 2 * long
+        a, b = [list(part.pos) for _ in "ab"]
+        a[k] -= end * long / 2; b[k] += end * (h - long) / 2
+        return "".join(_geom(replace(part, name=n, size=(q, l), pos=tuple(at), mass=part.mass * v / (va + vb), cap=()), sy, body, hide)
+                       for n, q, l, at, v in ((part.name, d0, h - long, a, va), (part.name + ".cap", dia, long, b, vb)))
     return (f'<geom name="{body}:{part.name}"{fr} {shape} pos="{_f((x, sy * y, z))}" '
             f'mass="{part.mass:.6g}" rgba="{RGBA[part.kind]}" {col}{HIDE if hide else ""}/>')
 
