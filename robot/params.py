@@ -75,6 +75,7 @@ class Params:
     hand_adapter: float = 0.020
     payload: float = 0.0       # kg held in EACH hand
     extra_mass: float = 0.0    # kg of unplanned trunk mass (robustness test)
+    cover_wall: float = 0.0    # m, wall of the printed covers in skin.py. 0 = looks only, no weight
     act: dict = field(default_factory=lambda: dict(JOINT_ACTUATOR))
 
     def scaled(self, s):

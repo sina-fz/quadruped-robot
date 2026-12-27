@@ -2,10 +2,13 @@
 import math
 import mujoco
 from params import Params, bodies, JOINT_RANGE
+from skin import covers, cover_mass, MATERIALS
+from scenery import workshop
 
 AX = {"x": (1, 0, 0), "y": (0, -1, 0), "z": (0, 0, 1)}  # pitch axis is -y: positive swings a hanging limb forward
 RGBA = {"structure": ".82 .84 .87 1", "actuator": ".16 .18 .22 1", "electronics": ".20 .45 .75 1",
         "wheel": ".10 .10 .11 1", "hand": ".95 .55 .15 1"}
+HIDE = ' group="3"'       # viewers do not draw group 3 unless you ask for it (press 3 or tick it)
 LIMB = ("hip", "thigh", "shank", "rwheel", "shoulder", "shroll", "upper", "fore", "hand", "fwheel")
 
 
@@ -13,7 +16,7 @@ def _f(v):
     return " ".join(f"{x:.6g}" for x in v)
 
 
-def _geom(part, sy, body):
+def _geom(part, sy, body, hide=False):
     x, y, z = part.pos
     col = 'contype="1" conaffinity="1"' if part.collide else 'contype="0" conaffinity="0"'
     if part.shape == "box":
@@ -23,12 +26,25 @@ def _geom(part, sy, body):
         shape = f'type="cylinder" size="{part.size[0] / 2:.6g} {part.size[1] / 2:.6g}" euler="{e}"'
     fr = ' class="tire"' if part.kind == "wheel" else ""
     return (f'<geom name="{body}:{part.name}"{fr} {shape} pos="{_f((x, sy * y, z))}" '
-            f'mass="{part.mass:.6g}" rgba="{RGBA[part.kind]}" {col}/>')
+            f'mass="{part.mass:.6g}" rgba="{RGBA[part.kind]}" {col}{HIDE if hide else ""}/>')
 
 
-def build_xml(p=Params(), friction=0.8, scene=True, timestep=0.001):
+def build_xml(p=Params(), friction=0.8, scene=True, timestep=0.001, look=False, files=None):
+    """look: draw the smooth covers and a workshop. The simple shapes that the physics uses are then hidden, not removed."""
     trunk, rear, front = bodies(p)
     out = []
+    C = covers(p) if look or p.cover_wall else {}
+    meshes = []
+
+    def dress(body, sy, name):
+        res = []
+        for c in C.get(body, []):
+            mesh = f"{body}_{c.name}" + ("" if sy > 0 else "_R")
+            meshes.append(f'<mesh name="{mesh}" file="{body}_{c.name}.stl" inertia="shell"' + ('' if sy > 0 else ' scale="1 -1 1"') + "/>")
+            if files is not None:
+                files[f"{body}_{c.name}.stl"] = c.stl()
+            res.append(f'<geom name="{name}:skin_{c.name}" type="mesh" mesh="{mesh}" material="{c.mat}" mass="{cover_mass(p, c):.6g}" contype="0" conaffinity="0" group="2"/>')
+        return res
 
     def emit(tree, name, s, sy, depth):
         parent, joint, axis, off, parts = tree[name]
@@ -43,12 +59,14 @@ def build_xml(p=Params(), friction=0.8, scene=True, timestep=0.001):
         out.append(f'{pad}  <joint name="{joint}_{s}" axis="{_f(ax)}" armature="{act.inertia}" '
                    f'damping="0.05" frictionloss="{0.012 * act.peak:.3g}"{rng}/>')
         for part in parts:
-            out.append(f"{pad}  " + _geom(part, sy, f"{name}_{s}"))
+            out.append(f"{pad}  " + _geom(part, sy, f"{name}_{s}", look))
+        out.extend(f"{pad}  " + g for g in dress(name, sy, f"{name}_{s}"))
         for child, v in tree.items():
             if v[0] == name:
                 emit(tree, child, s, sy, depth + 1)
         out.append(f"{pad}</body>")
 
+    skin0 = dress("trunk", 1, "trunk")
     for s, sy in (("L", 1), ("R", -1)):
         emit(rear, "hip", s, sy, 3)
         emit(front, "shoulder", s, sy, 3)
@@ -64,10 +82,15 @@ def build_xml(p=Params(), friction=0.8, scene=True, timestep=0.001):
     if scene:
         world = ('<light mode="trackcom" directional="true" pos="-1 -1.5 4" dir=".3 .45 -1" diffuse=".75 .75 .75" specular=".1 .1 .1"/>'
                  '<geom name="floor" type="plane" size="20 20 .1" material="grid" contype="1" conaffinity="1"/>')
+    extra = ""
+    visual = '<visual><global offwidth="1280" offheight="720"/><headlight ambient=".4 .4 .4"/><quality shadowsize="2048"/></visual>'
+    if look:
+        visual, extra, world = workshop()
+    extra += "".join(f'<material name="{k}" rgba="{c}" {a}/>' for k, (c, a) in MATERIALS.items()) if C else ""
     return f"""<mujoco model="quadruped_humanoid_v0">
   <compiler angle="degree" autolimits="true"/>
   <option timestep="{timestep}" integrator="implicitfast" cone="elliptic" impratio="10"/>
-  <visual><global offwidth="1280" offheight="720"/><headlight ambient=".4 .4 .4"/><quality shadowsize="2048"/></visual>
+  {visual}
   <default>
     <geom friction="{friction} .01 .001" condim="3" solref=".008 1"/>
     <default class="tire"><geom friction="{friction} .005 .0005" priority="1"/></default>
@@ -76,13 +99,15 @@ def build_xml(p=Params(), friction=0.8, scene=True, timestep=0.001):
     <texture name="sky" type="skybox" builtin="gradient" rgb1=".85 .9 .95" rgb2=".6 .7 .8" width="64" height="256"/>
     <texture name="grid" type="2d" builtin="checker" rgb1=".92 .93 .94" rgb2=".84 .85 .87" width="256" height="256"/>
     <material name="grid" texture="grid" texrepeat="40 40" reflectance="0"/>
+    {extra}
+    {chr(10).join("    " + x for x in meshes).strip()}
   </asset>
   <worldbody>
     {world}
     <body name="trunk" pos="0 0 0.45">
       <freejoint name="root"/>
       <site name="imu" pos="{p.trunk / 2} 0 0"/>
-      {chr(10).join("      " + _geom(t, 1, "trunk") for t in trunk).strip()}
+      {chr(10).join("      " + x for x in [_geom(t, 1, "trunk", look) for t in trunk] + skin0).strip()}
 {chr(10).join(out)}
     </body>
   </worldbody>
@@ -98,7 +123,9 @@ def build_xml(p=Params(), friction=0.8, scene=True, timestep=0.001):
 
 
 def load(p=Params(), **kw):
-    return mujoco.MjModel.from_xml_string(build_xml(p, **kw))
+    files = {}
+    xml = build_xml(p, files=files, **kw)
+    return mujoco.MjModel.from_xml_string(xml, files)
 
 
 if __name__ == "__main__":
