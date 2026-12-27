@@ -11,7 +11,7 @@ from dataclasses import dataclass, replace
 import numpy as np
 import mujoco
 from scipy.linalg import solve_continuous_are
-from params import Params, RPM, JOINT_ACTUATOR
+from params import Params, RPM, JOINT_ACTUATOR, TORQUE_LIMIT
 from planner import Planner, smooth
 
 def full_speed():
@@ -81,7 +81,7 @@ class Mission:
         self.kd = np.array([KD.get(k, 0) for k in self.kind], float)
         self.tn = [(np.array([w for _, w in a.tn][::-1]) * RPM, np.array([t for t, _ in a.tn][::-1])) for a in self.acts]
         self.curves = [(np.array([i for i, a in enumerate(self.acts) if a is x]), self.tn[self.acts.index(x)]) for x in dict.fromkeys(self.acts)]
-        self.peak = np.array([a.peak for a in self.acts], float)
+        self.peak = np.array([min(a.peak, TORQUE_LIMIT.get(k, 1e9)) for a, k in zip(self.acts, self.kind)], float)
         self.stall = np.array([a.cont_stall for a in self.acts], float)
         self.kt = np.array([a.kt for a in self.acts]); self.rl = np.array([a.r_line for a in self.acts])
         self.T = [float(x) for x in np.concatenate([[0], np.cumsum(DUR)])]
@@ -287,7 +287,7 @@ class Mission:
         wv = d.qvel[self.va]
         lim = self.peak.copy()                                # a motor gives less torque the faster it already turns
         for ix, tn in self.curves:
-            lim[ix] = np.interp(np.abs(wv[ix]), *tn)
+            lim[ix] = np.minimum(np.interp(np.abs(wv[ix]), *tn), self.peak[ix])
         lim = np.where(tau * wv > 0, lim, self.peak)
         out = np.minimum(np.maximum(tau, -lim), lim)
         if c.supply_w:                                        # pessimistic battery limit: every motor is cut back together

@@ -8,15 +8,17 @@ import math, sys
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 import mujoco
-from params import JOINT_RANGE, MOUNTS, SECOND_BEARING
+from params import JOINT_RANGE, MOUNTS, Params, SECOND_BEARING
 from planner import Planner
+from screws import parts_of
+from shapes import inside, reach
 
 # Contact that is meant: a motor and what it turns, a pin and its bearing, and a wheel that spins around its own motor.
 MATED = {frozenset(x) for x in
          [(m.motor.removesuffix("_L"), m.turns) for m in MOUNTS.values()] + [(a, b.removesuffix("_L")) for a, b in SECOND_BEARING.values()] +
-         [("hip_journal", "hip_front_plate"), ("hip_journal", "hip_boss"), ("hinge_pin", "cheek_boss"), ("hinge_pin", "cheek_end")] +     # around the bearings
-         [("hinge_disc", "wrist_housing"), ("hip_roll_motor", "hip_lug")] +       # turns inside the sleeve; and beside a housing that is 2.5 mm lower than its turning face
-         [(f"{w}_{a}", f"{w}_{b}") for w in ("rear", "front") for a in ("hub_motor", "hub_ring") for b in ("wheel", "web", "web_rim")]}
+         [("hip_journal", "hip_front_plate"), ("hip_journal", "hip_boss"), ("hip_journal", "hip_block"), ("hinge_pin", "cheek_boss"), ("hinge_pin", "cheek_end")] +     # around the bearings
+         [("hinge_disc", "wrist_housing"), ("hip_roll_motor", "hip_lug"), ("hip_pitch_motor", "thigh_link")] +       # turns inside the sleeve; and beside a housing that is 2.5 or 3.5 mm lower than its turning face
+         [(f"{w}_{a}", f"{w}_{b}") for w in ("rear", "front") for a in ("hub_motor", "hub_ring", "hub_plug") for b in ("wheel", "web", "web_rim")]}       # inside the hollow wheel: in_wheel() checks those
 
 
 def _pairs(P):
@@ -28,6 +30,29 @@ def _pairs(P):
     side = lambda g: "R" if ("_R" in names[g]) else ("L" if "_L" in names[g] else "")
     return names, [(a, b) for i, a in enumerate(geoms) for b in geoms[i + 1:] if side(a) != "R" and body(a) != body(b)
                    and not (frozenset((part(a), part(b))) in MATED and side(a) in ("", side(b)))]
+
+
+def in_wheel(need=0.003):
+    """The wheel turns around its motor, bracket and plug. MuJoCo sees the wheel as solid, so here is that gap on its own."""
+    B, off = parts_of(Params())
+    bad = []
+    for w, held, child in (("rear", "shank", "rwheel"), ("front", "fore", "fwheel")):
+        spin = [q for q in B[child]]
+        for q in B[held]:
+            if not q.name.startswith(f"{w}_hub_"):
+                continue
+            P = np.array([[x, y, z] for x in np.linspace(-1, 1, 41) for y in np.linspace(-1, 1, 41) for z in np.linspace(-1, 1, 41)]) * reach(q) + q.pos
+            P = P[inside(q, P)] - off[child]
+            r = np.hypot(P[:, 0], P[:, 2])
+            for t in spin:
+                beside = np.abs(P[:, 1] - t.pos[1]) < t.size[1] / 2 + need
+                gap = float(t.bore / 2 - r[beside].max()) if beside.any() else 1.0
+                if t.name.endswith("_web"):                                # the web bolts to the turning face, so only what sticks out sideways counts
+                    gap = 1.0 if q.name.endswith("motor") else float(t.pos[1] - t.size[1] / 2 - P[:, 1].max())
+                if gap < need:
+                    bad.append((gap, q.name, t.name))
+    print("inside the wheels:", "clear" if not bad else bad)
+    return bad
 
 
 def run(P=None, n=13, need=0.003, need_joint=0.0015, verbose=True):
@@ -52,7 +77,7 @@ def run(P=None, n=13, need=0.003, need_joint=0.0015, verbose=True):
         print(f"stand-up: {len(pairs)} pairs x {len(poses)} poses, {len(bad)} too close. Tightest: {v[0] * 1000:.1f} mm, {names[k[0]]} <-> {names[k[1]]} at {v[1]} {v[2]}")
         for v, a, b in bad:
             print(f"  {v[0] * 1000:7.1f} mm  {a}  <->  {b}  at {v[1]} {v[2]}")
-    return bad
+    return bad + in_wheel()
 
 
 def run_ranges(P=None, step=5.0, need=0.0015, verbose=True):
@@ -90,7 +115,7 @@ def run_ranges(P=None, step=5.0, need=0.0015, verbose=True):
 
 # ---- the covers in skin.py ---------------------------------------------------------------------------------------
 # Pairs that are bolted together or turn on the same shaft.
-COVER_MATED = [("hub_motor", "tyre"), ("hub_motor", "hub"), ("hub_motor", "rear_w"), ("hub_motor", "front_w"), ("hub_ring", "tyre"),
+COVER_MATED = [("hub_plug", "tyre"), ("hub_plug", "hub"), ("hip_motor", "thigh_hub"), ("hub_motor", "tyre"), ("hub_motor", "hub"), ("hub_motor", "rear_w"), ("hub_motor", "front_w"), ("hub_ring", "tyre"),
                ("knee_motor", "knee_output_plate"), ("elbow_motor", "elbow_output_plate"), ("hip_motor", "thigh_link"), ("hip_roll_motor", "hip_"),
                ("yaw_motor", "yaw_plate"), ("shoulder_cap", "yaw_motor")]
 

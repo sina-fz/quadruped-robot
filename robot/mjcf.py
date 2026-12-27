@@ -7,7 +7,7 @@ from skin import covers, cover_mass, MATERIALS
 from scenery import home
 
 AX = {"x": (1, 0, 0), "y": (0, -1, 0), "z": (0, 0, 1)}  # pitch axis is -y: positive swings a hanging limb forward
-RGBA = {"structure": ".82 .84 .87 1", "actuator": ".16 .18 .22 1", "electronics": ".20 .45 .75 1",
+RGBA = {"plug": ".9 .75 .1 1", "structure": ".82 .84 .87 1", "actuator": ".16 .18 .22 1", "electronics": ".20 .45 .75 1",
         "wheel": ".10 .10 .11 1", "hand": ".95 .55 .15 1"}
 HIDE = ' group="3"'       # viewers do not draw group 3 unless you ask for it (press 3 or tick it)
 LIMB = ("hip", "thigh", "shank", "rwheel", "shoulder", "shroll", "upper", "fore", "hand", "fwheel")
@@ -85,8 +85,8 @@ def build_xml(p=Params(), friction=0.8, scene=True, timestep=0.001, look=False, 
         for a, b in (("trunk", f"thigh_{s}"), ("trunk", f"shroll_{s}"), (f"shoulder_{s}", f"upper_{s}"),
                      (f"thigh_{s}", f"rwheel_{s}"), (f"upper_{s}", f"fwheel_{s}"), (f"hand_{s}", f"fwheel_{s}")):
             excl.append(f'    <exclude body1="{a}" body2="{b}"/>')
-    acts = [f'    <motor name="{j}_{s}" joint="{j}_{s}" ctrllimited="true" ctrlrange="{-a.peak} {a.peak}"/>'
-            for s in "LR" for j, a in p.act.items()]
+    acts = [f'    <motor name="{j}_{s}" joint="{j}_{s}" ctrllimited="true" ctrlrange="{-p.peak(j)} {p.peak(j)}"/>'
+            for s in "LR" for j in p.act]
     world = ""
     if scene:
         world = ('<light mode="trackcom" directional="true" pos="-1 -1.5 4" dir=".3 .45 -1" diffuse=".75 .75 .75" specular=".1 .1 .1"/>'
