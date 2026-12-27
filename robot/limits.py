@@ -3,6 +3,7 @@ from concurrent.futures import ProcessPoolExecutor
 from robustness import one
 from mission import Case
 CASES = [Case(f"shove {p} N.s", push=p) for p in (40, 50, 60)] + [Case(f"shove -{p} N.s", push=-p) for p in (30, 40)] + \
+        [Case(f"side shove {p} N.s", push=0, push_side=p) for p in (5, 8, -5, -8)] + \
         [Case(f"mass +{k} kg", extra_mass=k) for k in (10, 14)] + [Case(f"{k} kg per hand", payload=k) for k in (3, 4)] + \
         [Case(f"delay {k} ms + noise", noise=True, delay_ms=k) for k in (20, 30)]
 if __name__ == "__main__":
