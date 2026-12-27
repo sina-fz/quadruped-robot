@@ -20,15 +20,20 @@ python -m venv $HOME\venvs\quadruped
 $py = "$HOME\venvs\quadruped\Scripts\python.exe"
 & $py -m pip install -r requirements.txt
 
+& $py robot/play.py          # drive it yourself: a window with buttons, sliders and arrow keys
 & $py robot/mission.py       # one full mission with pass/fail scores (about 10 s)
 & $py robot/robustness.py    # 14 cases: extra mass, slippery floor, shoves, noise, delay (about 1 min)
 & $py robot/holdout.py       # 20 random cases the controller was not tuned on (about 1 min)
 & $py robot/limits.py        # push each condition until it breaks
 & $py robot/supply.py        # the hardest cases again, with a battery limit
-& $py robot/packaging.py     # clearance between moving assemblies through the stand-up, as simplified envelopes
+& $py robot/clearance.py     # clearance between moving assemblies through the stand-up, as simplified envelopes
+& $py robot/clearance.py covers      # the same for the covers
 & $py robot/sizing.py 0.8 1.0 1.2    # lift-off pose and robot scale sweep
 & $py robot/render.py video  # results/mission.mp4
 ```
+
+In the `play.py` window: arrow keys drive and turn, and the **Robot** panel has Stand up, Hands out, shoves, floor grip and extra weight.
+Drag with the mouse to look around. To pull on the robot, double-click a part, then hold Ctrl and drag with the right mouse button.
 
 CAD uses the same environment. The last word can be `drive`, `crouch`, `stand` or `parts`:
 
@@ -47,6 +52,8 @@ The STEP files in `cad/step` open in SolidWorks.
 | `robot/params.py` | Every dimension, mass and motor. Change the robot here; the model, CAD and parts list follow. |
 | `robot/planner.py` | How it stands up: poses, balance geometry, holding torques |
 | `robot/mission.py` | Physics test with the balance controller, motor limits and pass criteria |
+| `robot/skin.py`, `scenery.py` | The covers and the workshop, for looks only |
+| `robot/play.py`, `live.py` | The live window |
 | `robot/model/robot.xml` | Generated MuJoCo model, the starting point for RL |
 | `results/` | Video, stills and test scores |
 | `cad/step/` | Three assembled poses and 31 separate parts |

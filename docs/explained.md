@@ -7,13 +7,14 @@ Exact numbers and sources are in [research.md](research.md).
 
 The robot drives on four wheels like a small cart. To become a humanoid, it rolls its back wheels under its body, tips back until it balances
 on them, and stretches its legs. The front limbs are now off the ground, so they become arms. Each hand was folded along the forearm the whole
-time. It swings out past the wheel, and the robot has hands.
+time, in a slot like a pocketknife blade. It swings out past the wheel, and the robot has hands.
 
 | Driving | Halfway up | Standing, hands out |
 |---|---|---|
 | ![driving](../results/web/1_drive.jpg) | ![rising](../results/web/4_rise.jpg) | ![hands out](../results/web/6_hands.jpg) |
 
-In the pictures, black is motors and wheels, grey is structure, orange is hands, and blue is the sensor head.
+In the pictures, white is covers, black is motors and tyres, and orange is trim and fingertips. The covers are there for looks: the physics uses
+simple boxes and cylinders hidden underneath.
 
 It is 1.26 m tall standing, about 72 x 62 x 64 cm on four wheels, and about 32 kg. It has 20 motors plus the small ones inside the hands.
 
@@ -38,7 +39,7 @@ The body is a 42 cm long box between the hips and the shoulders. When the robot 
 | Spine frame | The hollow main box. It carries the load between legs and arms, and the battery and electronics sit inside |
 | Shoulder yoke | The solid block between the two shoulder motors |
 | Rear cage | The plate that ties the hip motors to the spine |
-| Shell | The outer cover |
+| Covers | Smooth white shells over the body, arms and legs. About 1.5 kg if printed 1.5 mm thick. Not in the CAD yet |
 | Battery | 48 V, 2.9 kg. It sits near the hips to keep the weight low when standing |
 | Computer, power and CAN box | The computer runs the balance program. CAN is the cable network that lets it talk to all the motors on a few wires |
 | Wiring | The loom along the spine. Its weight is counted, but the routing is not designed |
@@ -93,13 +94,13 @@ The first ideas were to take the wheel off and put a hand on, or to hide the han
 - **Swapping** needs a rack nearby, plus a connector that carries weight, power and data. The robot could transform only next to the rack.
 - **Hiding the hand in the wheel** needs a wheel bigger than the fist, with an empty middle. Then the motor has nowhere to go.
 
-So the hand sits **beside** the wheel and hinges on the same axle. For driving, it folds up along the forearm. For standing, it turns 180 degrees
+So the hand sits **beside** the wheel and hinges on the same axle. For driving, it folds up into a slot in the forearm. For standing, it turns 180 degrees
 and the fingertips end up 13 cm past the edge of the tyre. One small motor does the whole change.
 
 What this costs us:
 
 - The wheel is always next to the hand, which will get in the way near walls and tables.
-- The hand is exposed while driving.
+- The front and bottom of the slot are open, because that is where the hand swings out. So the hand is only partly protected while driving.
 - The hinge only swings the hand sideways. There is no wrist bend, so some grabs will be awkward.
 
 ## 7. The hand
@@ -155,20 +156,27 @@ hands out, get shoved, put the hands away, and return to four wheels. The video 
 **What is realistic in it:** gravity, floor grip, parts hitting each other, each motor's real torque limit at each speed, friction in the joints,
 sensor noise and a delay on the commands. The robot floats free. Nothing holds it up.
 
-**What is missing:** parts that bend, looseness in the gears, heat, cables, rough floors, turning while standing, and gripping.
+**What is missing:** parts that bend, looseness in the gears, heat, cables, rough floors, and gripping.
 
 | Test | Result |
 |---|---|
 | 14 conditions, such as extra weight, a slippery floor, shoves and delay | 13 pass. With 2 kg in each hand it drifts 32 cm, and the limit is 30 |
 | 20 random mixes it had never seen | 20 pass |
-| Hardest shove it survives | 40 N.s, like a 40 kg person bumping into it at 1 m/s and stopping |
+| Hardest shove from the front or back | Survives 40 N.s, like a 40 kg person bumping into it at 1 m/s and stopping |
+| Hardest shove from the side | **Survives 5 N.s, falls at 8.** Its weakest point so far. The wheels can only roll forward and back |
 | Longest command delay it survives | 15 thousandths of a second |
 | Motor load in the normal mission | The busiest one, hip pitch, averages 45 % of its stall rating |
 
 So the shape can work, and these motors are strong enough on paper. It does not show that the metal is strong enough, or that a real robot
 will behave the same way.
 
-To run it yourself, follow the [README](../README.md).
+Two smaller findings from driving it live:
+
+- **Turning on four wheels is weak.** None of the wheels steer, so it has to skid around a corner, and it turns less than asked. Standing on two wheels, it
+  turns easily on the spot.
+- **The covers can carry their real weight.** With about 1.5 kg of covers added it still passes the same 13 of 14 conditions and all 20 random mixes.
+
+To drive it yourself, run `robot/play.py` as shown in the [README](../README.md).
 
 ## 11. The CAD
 
@@ -189,8 +197,10 @@ regenerated to match.
 | `robot/planner.py` | Works out the poses for standing up |
 | `robot/mission.py` | Runs the full mission with the balance program and scores it |
 | `robot/robustness.py`, `holdout.py`, `limits.py`, `supply.py` | The tests: 14 conditions, 20 random mixes, breaking points, and a weak battery |
-| `robot/packaging.py` | Checks that parts do not hit each other during the stand-up |
+| `robot/clearance.py` | Checks that parts do not hit each other during the stand-up |
 | `robot/sizing.py` | Tries smaller and bigger robots |
+| `robot/play.py`, `live.py` | The live window: drive, stand and shove the robot yourself |
+| `robot/skin.py`, `scenery.py` | The covers and the workshop. Looks only |
 | `robot/render.py` | Makes the video and pictures |
 | `robot/bom.py` | Writes the parts list, `bom.csv` |
 | `cad/build_cad.py` | Makes the CAD files |
@@ -252,10 +262,10 @@ We ran a quick simulation of our robot standing on its 18 cm wheels laid flat, w
 |---|---|---|
 | Standing still | Must balance all the time | Stable by itself while the joints hold |
 | Shove from behind | Survives 40 N.s | Survives 6, falls at 8 |
-| Shove from the side | Not tested | Survives 20, falls at 24 |
+| Shove from the side | Survives 5, falls at 8 | Survives 20, falls at 24 |
 
-That is the surprise. Flat feet are steadier when nothing happens, but they lose to a shove, because a wheel can roll under the fall and a foot
-cannot. A person takes a step to catch themselves, so this robot would have to learn to step too.
+So each one wins somewhere. From behind, a wheel can roll under the fall and a foot cannot. From the side, a wheel cannot roll, and the flat disc
+holds much better. A person takes a step to catch themselves, so for bigger shoves this robot would have to learn to step too.
 
 Feet are worth it for working in one spot with both hands, and later for stairs. Real walking also needs a second ankle motor, for pitch. That
 makes about four extra motors, or roughly $600 to $850, plus weight at the end of the legs. A simple first step is to leave room for an ankle motor when
@@ -263,11 +273,12 @@ the lower leg is designed.
 
 ## 15. What could still go wrong
 
-1. **Strength.** No stress analysis has been done.
-2. **Heat.** The motor ratings were measured on a big metal plate. In a thin printed bracket they will be lower.
-3. **The front wheel bearing.** The wheel's load goes through the RS06's own bearing, and we do not have a load rating for it yet.
-4. **Weight.** The motors are 17.8 kg from the data sheets. The other 14.6 kg is an estimate.
-5. **Delay.** The robot falls apart somewhere between 15 and 20 ms, so the control code has to be fast.
+1. **Sideways shoves.** Standing, it falls at 8 N.s from the side. The first things to try are a wider stance and using the hip roll motors to lean.
+2. **Strength.** No stress analysis has been done.
+3. **Heat.** The motor ratings were measured on a big metal plate. In a thin printed bracket they will be lower.
+4. **The front wheel bearing.** The wheel's load goes through the RS06's own bearing, and we do not have a load rating for it yet.
+5. **Weight.** The motors are 17.8 kg from the data sheets. The other 14.6 kg is an estimate.
+6. **Delay.** The robot falls apart somewhere between 15 and 20 ms, so the control code has to be fast.
 
 That is why the first purchase should be **one rear leg**: two RS04, one RS03, one RS06 and a CAN adapter, for about $1,025. It tests strength, heat
 and delay before the rest is ordered.
@@ -281,4 +292,4 @@ If you can answer these without looking, you understand the robot.
 3. Why does the robot rock back with its joints locked before it stretches its legs?
 4. Why does wheel load skip the wrist motor?
 5. Why does using fewer motors save more money than using weaker ones?
-6. Why are flat feet worse than wheels against a shove?
+6. Why do wheels beat flat feet against a shove from behind, but lose from the side?

@@ -49,9 +49,11 @@ The rule "wheel diameter smaller than the closed fist" is backwards for a hand s
 |---|---|---|
 | Swap wheels for hands at a rack | Simple limb | Needs the rack nearby; a load-bearing connector with power and data; it cannot transform anywhere else |
 | Hand folded inside the wheel | Best looking | A folded 95 mm wide hand needs roughly a 145 mm clear circle, so about a 175 mm wheel with nothing in the hub. The motor must move and drive the rim (estimate) |
-| **Hand hinged on the wheel axle (chosen)** | Wheel stays on; no rack; wheel load goes through the wheel motor's bearing into the forearm, not through the wrist motor | The wheel stays beside the hand; the hand is exposed while driving; the hinge only swings the hand sideways, in the plane of the palm |
+| **Hand hinged on the wheel axle (chosen)** | Wheel stays on; no rack; wheel load goes through the wheel motor's bearing into the forearm, not through the wrist motor | The wheel stays beside the hand; the hand is only partly covered while driving; the hinge only swings the hand sideways, in the plane of the palm |
 
-In the chosen layout the hand lies along the forearm while driving. Rotating it 180 degrees puts the fingertips 128 mm past the rim.
+In the chosen layout the hand lies in a slot in the forearm while driving, open at the front and bottom like a pocketknife handle. Rotating it 180
+degrees puts the fingertips 128 mm past the rim. The slot leaves 2 mm around the hand, and the covers stay at least 4.8 mm from other moving parts
+through the stand-up (`robot/clearance.py covers`).
 
 Two things to settle before building it:
 
@@ -122,7 +124,10 @@ The controller was tuned while watching the first 14 cases, all with one noise s
 (`robot/holdout.py`) were written afterwards and run once, each with its own seed. They mix up to 6.5 kg extra mass, up to 1 kg per hand,
 friction 0.4 to 0.9, shoves of 10 to 30 N.s, 1 degree of IMU error and 2 to 12 ms delay. That is the same range as the tuned cases, not beyond it.
 
-Breaking points: shove between 40 and 50 N.s; delay between 15 and 20 ms; payload between 1 and 2 kg per hand. Extra body mass up to 14 kg still passed.
+Breaking points: shove from front or back between 40 and 50 N.s; **shove from the side between 5 and 8 N.s**; delay between 15 and 20 ms; payload between 1 and 2 kg per hand. Extra body mass up to 14 kg still passed.
+
+Covers are looks only by default (`cover_wall = 0` in `params.py`). With 1.5 mm walls they add about 1.5 kg; the same 13 of 14 and 20 of 20 pass, and the
+busiest motor in any case averages 74 % of its rating.
 
 Size: at 0.8 scale the hand hits the thigh in every crouch tried. At 1.0 and 1.2 a workable crouch exists within the motor ratings, but the best 1.2 pose
 already uses 89 % with the mass held constant, and a real 1.2 robot would be heavier. The current size is the smallest of the three that works.
