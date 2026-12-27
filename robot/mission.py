@@ -6,13 +6,26 @@ measured torque-speed curves, rotor inertia, joint friction. The controller only
 its own nominal model; it is never told about added mass, payload, low friction or the push.
 What is not: no RL policy, no gear backlash, rigid links, flat floor.
 """
-import math, sys, time
+import bisect, math, sys, time
 from dataclasses import dataclass, replace
 import numpy as np
 import mujoco
 from scipy.linalg import solve_continuous_are
 from params import Params, RPM, JOINT_ACTUATOR
 from planner import Planner, smooth
+
+def full_speed():
+    """On battery, Windows parks background programs on the slow cores. Ask it not to do that to this one."""
+    if sys.platform != "win32":
+        return
+    import ctypes
+    from ctypes import wintypes as w
+    k = ctypes.WinDLL("kernel32"); k.GetCurrentProcess.restype = w.HANDLE
+    k.SetProcessInformation.argtypes = [w.HANDLE, ctypes.c_int, ctypes.c_void_p, w.DWORD]
+    k.SetProcessInformation(k.GetCurrentProcess(), 4, (w.ULONG * 3)(1, 1, 0), 12)      # ProcessPowerThrottling, off
+
+
+full_speed()
 
 # ---- PASS CRITERIA. Fixed before the first run; change them only with a written reason. ----
 CRITERIA = dict(
@@ -41,7 +54,8 @@ class Case:
     extra_mass: float = 0.0     # kg bolted to the trunk, unknown to the controller
     payload: float = 0.0        # kg in each hand, unknown to the controller
     friction: float = 0.8
-    push: float = 12.0          # N.s, horizontal shove at the shoulders
+    push: float = 12.0          # N.s, horizontal shove at the shoulders; positive is from behind
+    push_side: float = 0.0      # N.s, the same from the side
     imu_bias_deg: float = 0.0
     noise: bool = False
     delay_ms: int = 2
@@ -50,26 +64,27 @@ class Case:
 
 
 class Mission:
-    def __init__(self, case=Case(), p=Params()):
+    def __init__(self, case=Case(), p=Params(), look=False):
         self.case, self.p = case, p
         self.P = Planner(p)                                      # nominal model = what the controller believes
         self.nm, self.nd = self.P.m, mujoco.MjData(self.P.m)
         from mjcf import load
-        self.m = load(replace(p, extra_mass=case.extra_mass, payload=case.payload), friction=case.friction)
+        self.m = load(replace(p, extra_mass=case.extra_mass, payload=case.payload), friction=case.friction, look=look)
         self.d = mujoco.MjData(self.m)
         self.names = [f"{j}_{s}" for s in "LR" for j in JOINT_ACTUATOR]
         self.kind = [n[:-2] for n in self.names]
         self.qa = np.array([self.P.qadr[n] for n in self.names])
         self.va = np.array([self.P.vadr[n] for n in self.names])
         self.acts = [JOINT_ACTUATOR[k] for k in self.kind]
-        self.iw = {k: [i for i, x in enumerate(self.kind) if x == k] for k in set(self.kind)}
+        self.iw = {k: np.array([i for i, x in enumerate(self.kind) if x == k]) for k in set(self.kind)}
         self.kp = np.array([KP.get(k, 0) for k in self.kind], float)
         self.kd = np.array([KD.get(k, 0) for k in self.kind], float)
         self.tn = [(np.array([w for _, w in a.tn][::-1]) * RPM, np.array([t for t, _ in a.tn][::-1])) for a in self.acts]
+        self.curves = [(np.array([i for i, a in enumerate(self.acts) if a is x]), self.tn[self.acts.index(x)]) for x in dict.fromkeys(self.acts)]
         self.peak = np.array([a.peak for a in self.acts], float)
         self.stall = np.array([a.cont_stall for a in self.acts], float)
         self.kt = np.array([a.kt for a in self.acts]); self.rl = np.array([a.r_line for a in self.acts])
-        self.T = np.concatenate([[0], np.cumsum(DUR)])
+        self.T = [float(x) for x in np.concatenate([[0], np.cumsum(DUR)])]
         self.rng = np.random.default_rng(case.seed)
         self._tables()
 
@@ -117,7 +132,7 @@ class Mission:
 
     def _look(self, name, s):
         Q, F, L = self.tab[name]
-        x = float(np.clip(s, 0, 1)) * (len(self.sg) - 1); i = min(int(x), len(self.sg) - 2); f = x - i
+        x = min(max(float(s), 0.0), 1.0) * (len(self.sg) - 1); i = min(int(x), len(self.sg) - 2); f = x - i
         mix = lambda A: A[i] * (1 - f) + A[i + 1] * f
         return mix(Q), mix(F), (mix(L) if L is not None else None)
 
@@ -160,106 +175,149 @@ class Mission:
         front_h = (d.body("fwheel_L").xpos[2] + d.body("fwheel_R").xpos[2]) / 2 - axle[2]
         return dict(front_h=front_h, psi=psi, tilt=tilt, rate=rate, pitch=pitch, prate=prate, yawrate=(R @ gyro)[2])
 
-    # ---- run ---------------------------------------------------------------------------------------
-    def run(self, frame_cb=None, fps=30, until=None):
-        m, d, c, T = self.m, self.d, self.case, self.T
-        r = self.p.wheel_r
+    # ---- one control step ----------------------------------------------------------------------------
+    # The four small methods below say WHAT to do and when. play.py replaces them with buttons and sliders.
+    def schedule(self, t):
+        """The test's timetable: phase name, seconds since it began, share of it done."""
+        i = min(bisect.bisect_right(self.T, t) - 1, len(PH) - 1)
+        return PH[i], t - self.T[i], (t - self.T[i]) / DUR[i]
+
+    def speed(self, ph, u):
+        """Wanted forward speed, m/s."""
+        return 1.5 * float(np.clip(min(u * DUR[1] / 1.5, (0.85 - u) * DUR[1] / 1.5), 0, 1)) if ph == "drive" else 0.0
+
+    def hand(self, since):
+        """Wrist angle while standing: fold the hands out, then stow them again."""
+        return math.pi * (1 - smooth(since / 1.2) + smooth((since - 8.6) / 1.2))
+
+    def shove(self, t):
+        """Force on the shoulders in the world frame, N."""
+        push_t = self.T[5] + 6.0
+        c = self.case
+        return (c.push / 0.1, c.push_side / 0.1, 0) if (c.push or c.push_side) and push_t <= t < push_t + 0.1 else None
+
+    def start(self):
+        """Put the robot in its driving stance and clear the controller's memory."""
+        m, d = self.m, self.d
         pitch, q0 = self.P.gather(0)
         self.P.set_pose(pitch, q0)
+        mujoco.mj_resetData(m, d)
         d.qpos[:] = self.P.d.qpos; d.qvel[:] = 0
         mujoco.mj_forward(m, d)
-        n = len(self.names); dt = m.opt.timestep; steps = int((until or T[-1]) / dt)
-        log = {k: [] for k in ("t", "x", "y", "tilt", "pitch", "shoulder", "speed", "power", "psi")}
-        TAU = np.zeros((steps, n)); SAT = np.zeros((steps, n), bool); W = np.zeros((steps, n)); bad = {}
-        buf = []; ref_x = None; xi = 0.0; fell = None; landed = None; off = 0.0; press = hover = False
+        self.front_steer = 0.0
+        self.k = 0; self.buf = []; self.ref_x = None; self.xi = 0.0; self.landed = None; self.off = 0.0
+        self.press = self.hover = False; self.qw0 = None; self.psi0 = 0.0; self.odo = self.v = 0.0; self.two = False; self.drag = np.zeros(6)
+        self.e, self.out, self.ph = dict(psi=0.0, tilt=0.0), np.zeros(len(self.names)), "settle"
+
+    def step(self):
+        """Read the sensors, decide the motor torques, advance the physics by one time step."""
+        m, d, c = self.m, self.d, self.case
+        r, n, dt, t = self.p.wheel_r, len(self.names), m.opt.timestep, self.k * m.opt.timestep
         rw, fw = self.iw["rear_wheel"], self.iw["front_wheel"]
         hp, kn, sp, el = (self.iw[k] for k in ("hip_pitch", "knee", "sh_pitch", "elbow"))
-        qw0 = None; tb = m.body("trunk").id; psi0 = 0.0; next_f = 0.0
-        push_t = T[5] + 6.0; bias = math.radians(c.imu_bias_deg)
+        tb = m.body("trunk").id; bias = math.radians(c.imu_bias_deg)
+        # sensors
+        q, w = d.qpos[self.qa].copy(), d.qvel[self.va].copy()
+        R = d.xmat[tb].reshape(3, 3).copy(); gy = d.qvel[3:6].copy()
+        if bias:
+            R = R @ np.array([[math.cos(bias), 0, -math.sin(bias)], [0, 1, 0], [math.sin(bias), 0, math.cos(bias)]])
+        if c.noise:
+            q += self.rng.normal(0, 3e-4, n); w += self.rng.normal(0, 0.03, n); gy += self.rng.normal(0, 0.01, 3)
+        e = self._estimate(q, w, R, gy)
+        # rear-wheel odometry (rolling forward is negative about the joint axis)
+        mean = lambda x: float(x[0] + x[1]) / 2               # left and right
+        ang = e["pitch"] + mean(q[hp] + q[kn] + q[rw]); rt = e["prate"] + mean(w[hp] + w[kn] + w[rw])
+        self.qw0 = ang if self.qw0 is None else self.qw0
+        odo, v = -r * (ang - self.qw0), -r * rt
+        vf = -r * (e["prate"] + mean(w[sp] + w[el] + w[fw]))
+        # phase
+        ph, since, u = self.schedule(t)
+        if ph == "lower" and self.landed is None and self.press and e["tilt"] - self.off > LOADED * self.P.tip:
+            self.landed = t; self.ref_x = odo + 0.10 * v            # sensed by encoders + IMU: front wheels loaded, hand over
+        if self.landed is not None:
+            u = (t - self.landed) / T_SPREAD
+            ph = "ungather" if u < 1 else "end"
+        vref = self.speed(ph, u); tilt_ref = 0.0
+        if ph in ("settle", "drive", "end"):
+            qr, ff, K = self._look("gather", 0)
+        elif ph in ("gather", "ungather"):
+            qr, ff, K = self._look("gather", smooth(u) if ph == "gather" else smooth(1 - u))
+        elif ph == "engage":                                  # joints locked: rock back until balanced
+            qr, ff, K, tilt_ref = self._shift(1 - smooth(u))
+        else:
+            s = dict(rise=smooth(u), balance=1.0).get(ph)
+            if ph == "lower":
+                s = smooth(1 - since / T_LOWER)
+                self.hover = T_LOWER < since < T_LOWER + T_HOVER
+            if ph == "lower" and since > T_LOWER + T_HOVER:   # joints locked: lean forward until the front wheels land
+                if not self.press:
+                    self.press, self.ref_x, self.xi = True, odo, 0.0
+                self.ref_x = odo
+                tilt_ref = self._shift(1.2 * smooth((since - T_LOWER - T_HOVER) / 0.6))[3]
+            qr, ff, K = self._look("rise", s)
+        if ph == "balance":
+            qr = qr.copy(); qr[self.iw["wrist"]] = self.hand(since)
+        two = ph in ("engage", "rise", "balance", "lower")
+        if self.ref_x is None or ph in ("settle",):
+            self.ref_x = odo
+        self.ref_x += vref * dt
+        tau = np.zeros(n)                                     # wheel torques, filled in below
+        yaw = 25 * math.remainder(self.psi0 - e["psi"], 2 * math.pi) - 4 * e["yawrate"]
+        if two:
+            self.xi = min(max(self.xi + (odo - self.ref_x) * dt, -0.5), 0.5)
+            if (ph == "balance" or self.hover) and abs(v) < 0.05 and abs(e["rate"]) < 0.08:             # learn the true balance point (IMU bias, unknown mass)
+                self.off = min(max(self.off + (e["tilt"] - self.off) * dt / (0.4 if self.hover else 1.0), -0.10), 0.10)
+            st = np.array([self.xi, odo - self.ref_x, v - vref, e["tilt"] - self.off - tilt_ref, e["rate"]])
+            U = -float(K @ st)
+            for s_, idx in zip((-1, 1), rw):
+                tau[idx] = -(U / 2 + s_ * yaw)
+            tau[fw] = -0.3 * w[fw]
+        else:
+            self.xi = 0.0
+            F = 220 * (self.ref_x - odo) + 60 * (vref - v)
+            for s_, idx in zip((-1, 1), rw):
+                tau[idx] = -(F * r + s_ * yaw * 0.5) if ph != "drive" else -(F * r / 2 + s_ * yaw * 0.5)
+            tau[fw] = -(60 * (vref - vf) * r / 2) if ph in ("drive", "settle", "end") else -0.1 * w[fw]
+            if self.front_steer and ph == "drive":            # used in play.py; the tests only drive straight
+                tau[fw] -= np.array([-1, 1]) * yaw * self.front_steer
+        # The computer sends (target angle, feed-forward, wheel torque) over CAN: that path is delayed. The stiffness and
+        # damping loop runs inside each motor's own driver (RobStride/MIT mode), so it uses fresh encoder values.
+        self.buf.append((qr, ff, tau)); qd, fd, td = self.buf.pop(0) if len(self.buf) > c.delay_ms else self.buf[0]
+        tau = td + fd + self.kp * (qd - q) - self.kd * w * (self.kp > 0)
+        wv = d.qvel[self.va]
+        lim = self.peak.copy()                                # a motor gives less torque the faster it already turns
+        for ix, tn in self.curves:
+            lim[ix] = np.interp(np.abs(wv[ix]), *tn)
+        lim = np.where(tau * wv > 0, lim, self.peak)
+        out = np.minimum(np.maximum(tau, -lim), lim)
+        if c.supply_w:                                        # pessimistic battery limit: every motor is cut back together
+            pw = np.sum(np.maximum(out * d.qvel[self.va], 0)) + 1.5 * np.sum((out / self.kt) ** 2 * self.rl)
+            out = out * min(1.0, c.supply_w / max(pw, 1e-9))
+        self.sat, self.out, self.w = np.abs(tau) > lim + 1e-9, out, d.qvel[self.va].copy()
+        d.ctrl[:] = out
+        f = self.shove(t)
+        d.xfrc_applied[tb] = self.drag                        # zero in the tests; the mouse in play.py
+        if f is not None:
+            arm = d.xmat[tb].reshape(3, 3) @ np.array([self.p.trunk / 2, 0, 0])
+            d.xfrc_applied[tb][:3] += f; d.xfrc_applied[tb][3:] += np.cross(arm, f)
+        mujoco.mj_step(m, d)
+        self.k += 1; self.t, self.ph, self.e, self.v, self.odo, self.two = t, ph, e, v, odo, two
+
+    def has_fallen(self):
+        return self.two and (abs(self.e["tilt"]) > 0.7 or self.d.qpos[2] < 0.15)
+
+    # ---- run ---------------------------------------------------------------------------------------
+    def run(self, frame_cb=None, fps=30, until=None):
+        m, d = self.m, self.d
+        self.start()
+        n = len(self.names); dt = m.opt.timestep; steps = steps_done = int((until or self.T[-1]) / dt)
+        log = {k: [] for k in ("t", "x", "y", "tilt", "pitch", "shoulder", "speed", "power", "psi")}
+        TAU = np.zeros((steps, n)); SAT = np.zeros((steps, n), bool); W = np.zeros((steps, n)); bad = {}
+        fell = None; tb = m.body("trunk").id; next_f = 0.0
         for k in range(steps):
-            t = k * dt
-            # sensors
-            q, w = d.qpos[self.qa].copy(), d.qvel[self.va].copy()
-            R = d.xmat[tb].reshape(3, 3).copy(); gy = d.qvel[3:6].copy()
-            if bias:
-                R = R @ np.array([[math.cos(bias), 0, -math.sin(bias)], [0, 1, 0], [math.sin(bias), 0, math.cos(bias)]])
-            if c.noise:
-                q += self.rng.normal(0, 3e-4, n); w += self.rng.normal(0, 0.03, n); gy += self.rng.normal(0, 0.01, 3)
-            e = self._estimate(q, w, R, gy)
-            # rear-wheel odometry (rolling forward is negative about the joint axis)
-            ang = e["pitch"] + np.mean(q[hp] + q[kn] + q[rw]); rt = e["prate"] + np.mean(w[hp] + w[kn] + w[rw])
-            qw0 = ang if qw0 is None else qw0
-            odo, v = -r * (ang - qw0), -r * rt
-            vf = -r * (e["prate"] + np.mean(w[sp] + w[el] + w[fw]))
-            # phase
-            i = min(int(np.searchsorted(T, t, "right")) - 1, len(PH) - 1); ph = PH[i]; u = (t - T[i]) / DUR[i]
-            if ph == "lower" and landed is None and press and e["tilt"] - off > LOADED * self.P.tip:
-                landed = t; ref_x = odo + 0.10 * v            # sensed by encoders + IMU: front wheels loaded, hand over
-            if landed is not None:
-                u = (t - landed) / T_SPREAD
-                ph = "ungather" if u < 1 else "end"
-            vref = tilt_ref = 0.0
-            if ph in ("settle", "drive", "end"):
-                qr, ff, K = self._look("gather", 0)
-                if ph == "drive":
-                    vref = 1.5 * float(np.clip(min(u * DUR[1] / 1.5, (0.85 - u) * DUR[1] / 1.5), 0, 1))
-            elif ph in ("gather", "ungather"):
-                qr, ff, K = self._look("gather", smooth(u) if ph == "gather" else smooth(1 - u))
-            elif ph == "engage":                                  # joints locked: rock back until balanced
-                qr, ff, K, tilt_ref = self._shift(1 - smooth(u))
-            else:
-                tl = t - T[6]
-                s = dict(rise=smooth(u), balance=1.0).get(ph)
-                if ph == "lower":
-                    s = smooth(1 - tl / T_LOWER)
-                    hover = T_LOWER < tl < T_LOWER + T_HOVER
-                if ph == "lower" and tl > T_LOWER + T_HOVER:   # joints locked: lean forward until the front wheels land
-                    if not press:
-                        press, ref_x, xi = True, odo, 0.0
-                    ref_x = odo
-                    qr, ff, K, tilt_ref = self._shift(1.2 * smooth((tl - T_LOWER - T_HOVER) / 0.6))
-                qr, ff, K = self._look("rise", s)
-            if ph == "balance":                                   # fold the hands out, then stow them again
-                tb_ = t - T[5]
-                qr = qr.copy(); qr[self.iw["wrist"]] = math.pi * (1 - smooth(tb_ / 1.2) + smooth((tb_ - 8.6) / 1.2))
-            two = ph in ("engage", "rise", "balance", "lower")
-            if ref_x is None or ph in ("settle",):
-                ref_x = odo
-            ref_x += vref * dt
-            tau = np.zeros(n)                                     # wheel torques, filled in below
-            yaw = 25 * (psi0 - e["psi"]) - 4 * e["yawrate"]
-            if two:
-                xi = float(np.clip(xi + (odo - ref_x) * dt, -0.5, 0.5))
-                if (ph == "balance" or hover) and abs(v) < 0.05 and abs(e["rate"]) < 0.08:             # learn the true balance point (IMU bias, unknown mass)
-                    off = float(np.clip(off + (e["tilt"] - off) * dt / (0.4 if hover else 1.0), -0.10, 0.10))
-                st = np.array([xi, odo - ref_x, v, e["tilt"] - off - tilt_ref, e["rate"]])
-                U = -float(K @ st)
-                for s_, idx in zip((-1, 1), rw):
-                    tau[idx] = -(U / 2 + s_ * yaw)
-                tau[fw] = -0.3 * w[fw]
-            else:
-                xi = 0.0
-                F = 220 * (ref_x - odo) + 60 * (vref - v)
-                for s_, idx in zip((-1, 1), rw):
-                    tau[idx] = -(F * r + s_ * yaw * 0.5) if ph != "drive" else -(F * r / 2 + s_ * yaw * 0.5)
-                tau[fw] = -(60 * (vref - vf) * r / 2) if ph in ("drive", "settle", "end") else -0.1 * w[fw]
-            # The computer sends (target angle, feed-forward, wheel torque) over CAN: that path is delayed. The stiffness and
-            # damping loop runs inside each motor's own driver (RobStride/MIT mode), so it uses fresh encoder values.
-            buf.append((qr, ff, tau)); qd, fd, td = buf.pop(0) if len(buf) > c.delay_ms else buf[0]
-            tau = td + fd + self.kp * (qd - q) - self.kd * w * (self.kp > 0)
-            lim = np.array([np.interp(abs(wi), *tn) if ti * wi > 0 else pk for wi, ti, tn, pk in zip(d.qvel[self.va], tau, self.tn, self.peak)])
-            out = np.clip(tau, -lim, lim)
-            if c.supply_w:                                        # pessimistic battery limit: every motor is cut back together
-                pw = np.sum(np.maximum(out * d.qvel[self.va], 0)) + 1.5 * np.sum((out / self.kt) ** 2 * self.rl)
-                out = out * min(1.0, c.supply_w / max(pw, 1e-9))
-            SAT[k] = np.abs(tau) > lim + 1e-9; TAU[k] = out; W[k] = d.qvel[self.va]
-            d.ctrl[:] = out
-            d.xfrc_applied[tb] = 0
-            if c.push and push_t <= t < push_t + 0.1:
-                f = c.push / 0.1
-                arm = d.xmat[tb].reshape(3, 3) @ np.array([self.p.trunk / 2, 0, 0])
-                d.xfrc_applied[tb][:3] = (f, 0, 0); d.xfrc_applied[tb][3:] = np.cross(arm, (f, 0, 0))
-            mujoco.mj_step(m, d)
+            self.step()
+            t, e, out = self.t, self.e, self.out
+            SAT[k] = self.sat; TAU[k] = out; W[k] = self.w
             if k % 10 == 0:
                 for ct in d.contact[:d.ncon]:
                     a, b = (m.body(m.geom_bodyid[g]).name for g in (ct.geom1, ct.geom2))
@@ -267,17 +325,15 @@ class Mission:
                         bad.setdefault((a, b), round(t, 2))
                 log["t"].append(t); log["x"].append(d.qpos[0]); log["y"].append(d.qpos[1]); log["tilt"].append(math.degrees(self._true_tilt()))
                 Rt = d.xmat[tb].reshape(3, 3); log["pitch"].append(math.degrees(math.atan2(Rt[2, 0], math.hypot(Rt[0, 0], Rt[1, 0]))))
-                log["shoulder"].append(d.body("shoulder_L").xpos[2]); log["speed"].append(v); log["psi"].append(math.degrees(e["psi"]))
+                log["shoulder"].append(d.body("shoulder_L").xpos[2]); log["speed"].append(self.v); log["psi"].append(math.degrees(e["psi"]))
                 I2 = (out / self.kt) ** 2
                 log["power"].append(float(np.sum(np.maximum(out * W[k], 0)) + 1.5 * np.sum(I2 * self.rl)))
-                if two and (abs(e["tilt"]) > 0.7 or d.qpos[2] < 0.15):
+                if self.has_fallen():
                     fell = round(t, 2); steps_done = k + 1; break
             if frame_cb and t >= next_f:
-                frame_cb(m, d, t, ph); next_f += 1 / fps
-        else:
-            steps_done = steps
+                frame_cb(m, d, t, self.ph); next_f += 1 / fps
         self.log = {k: np.array(v) for k, v in log.items()}
-        self.TAU, self.SAT, self.W, self.bad, self.fell, self.landed = TAU[:steps_done], SAT[:steps_done], W[:steps_done], bad, fell, landed
+        self.TAU, self.SAT, self.W, self.bad, self.fell = TAU[:steps_done], SAT[:steps_done], W[:steps_done], bad, fell
         return self
 
     # ---- score ---------------------------------------------------------------------------------------

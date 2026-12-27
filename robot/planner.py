@@ -17,7 +17,7 @@ J = ("hip_pitch", "knee", "sh_pitch", "elbow", "wrist")
 
 
 def smooth(s):
-    s = np.clip(s, 0, 1)
+    s = min(max(float(s), 0.0), 1.0)
     return s * s * s * (10 - 15 * s + 6 * s * s)
 
 
