@@ -123,7 +123,7 @@ class Panel(plugin.ViewerPlugin):
         self.button("from behind", lambda L: L.push(p), 3); ui.SameLine()
         self.button("from front", lambda L: L.push(-p), 3); ui.SameLine()
         self.button("from side", lambda L: L.push(p, True), 3)
-        ui.TextWrapped("Or pull it: double-click a part, then Ctrl + right mouse drag.")
+        ui.TextUnformatted("Or pull it: double-click a part,\nthen Ctrl + right mouse drag")
         ui.SeparatorText("Change the world")
         ch = False
         for key, text, lo, hi, fmt in (("friction", "floor grip", 0.1, 1.2, "%.2f"), ("backpack", "backpack, kg", 0, 25, "%.0f"), ("payload", "in each hand, kg", 0, 5, "%.1f")):
