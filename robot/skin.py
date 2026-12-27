@@ -1,4 +1,5 @@
 """The look of the robot: smooth covers, tyres, a head and fingers, all made from the numbers in params.py.
+The bare metal is not decoration: metalwork() draws the brackets, bearings and screws exactly as params.py and screws.py list them.
 
 The physics does not use these shapes. It keeps using the simple boxes and cylinders from params.py, which are hidden when
 the covers are shown. Each cover is a loft: rounded cross-sections stacked along a limb, like slices of bread.
@@ -9,12 +10,14 @@ from dataclasses import dataclass
 import numpy as np
 from scipy.interpolate import PchipInterpolator
 from params import Params
+from screws import motor_screws, parts_of, plate_screws, reach
 
 DENSITY = 1150.0      # kg/m^3, printed nylon with carbon fibre
 MATERIALS = {         # name: (rgba, extra attributes)
     "white": (".90 .91 .92 1", 'specular=".5" shininess=".6" roughness=".38" metallic="0"'),
     "dark": (".075 .08 .09 1", 'specular=".4" shininess=".4" roughness=".5" metallic=".2"'),
     "metal": (".34 .36 .39 1", 'specular=".6" shininess=".6" roughness=".42" metallic=".6"'),
+    "alu": (".60 .62 .65 1", 'specular=".5" shininess=".5" roughness=".40" metallic=".5"'),
     "rubber": (".035 .035 .038 1", 'specular=".1" shininess=".1" roughness=".9" metallic="0"'),
     "visor": (".015 .017 .022 1", 'specular=".9" shininess=".95" roughness=".12" metallic="0"'),
     "accent": (".96 .40 .07 1", 'specular=".4" shininess=".5" roughness=".45" metallic="0"'),
@@ -194,7 +197,57 @@ def merge(*parts):
     return np.vstack(v), np.vstack(f)
 
 
+def washer(axis, centre, r_out, r_in, half, bevel=0.001, k=56):
+    """A ring with a hole, or a disc if r_in is 0."""
+    prof = [(r_in, -half), (r_out - bevel, -half), (r_out, -half + bevel), (r_out, half - bevel), (r_out - bevel, half), (r_in, half)]
+    if not r_in:
+        return lathe(axis, centre, [(r_out * .1, -half)] + prof[1:-1] + [(r_out * .1, half)], k=k)
+    th = np.linspace(0, 2 * math.pi, k, endpoint=False)
+    P = np.array([np.stack([r * np.cos(th), r * np.sin(th), np.full(k, h)], 1) for r, h in prof + prof[:1]])
+    v, f = _grid(P[:, :, {"x": (2, 0, 1), "y": (0, 2, 1), "z": (0, 1, 2)}[axis]], ends=False)
+    return v + np.array(centre), f
+
+
+def brick(size, pos):
+    """A metal block with slightly broken edges."""
+    a, b, c_ = np.array(size) / 2
+    e = min(0.0012, 0.25 * min(size))
+    n = int(np.argmin(size))                                # stack the outline along the thin direction
+    u, w = [i for i in range(3) if i != n]
+    h, U, W = (a, b, c_)[n], (a, b, c_)[u], (a, b, c_)[w]
+    r = min(0.005, 0.3 * min(U, W))
+    t = np.concatenate([np.linspace(q, q + math.pi / 2, 5) for q in np.arange(4) * math.pi / 2])
+    cx, cy = np.repeat([1, -1, -1, 1], 5), np.repeat([1, 1, -1, -1], 5)
+    P = np.zeros((4, 20, 3))
+    for i, (z, g) in enumerate(((-h, e), (-h + e, 0), (h - e, 0), (h, e))):
+        P[i, :, n] = z
+        P[i, :, u] = cx * (U - r) + (r - g) * np.cos(t); P[i, :, w] = cy * (W - r) + (r - g) * np.sin(t)
+    v, f = _grid(P)
+    return v + np.array(pos), f
+
+
 # ---- the robot ----------------------------------------------------------------------------------------------------
+INSIDE = ("front_plate", "shell", "neck", "shoulder_yoke", "rear_web", "rear_web_rim", "front_web", "front_web_rim")      # covered from every side
+
+
+def metalwork(p):
+    """body -> brackets, bearings and screw heads, straight from the parts list."""
+    B, _ = parts_of(p)
+    M, S = {k: [] for k in B}, {k: [] for k in B}
+    for body, parts in B.items():
+        for q in parts:
+            if q.kind == "structure" and q.name not in INSIDE:
+                M[body].append(brick(q.size, q.pos) if q.shape == "box" else washer(q.axis, q.pos, q.size[0] / 2, q.bore / 2, q.size[1] / 2))
+    for s in motor_screws(p) + plate_screws(p):
+        q = next(x for x in B[s.body] if x.name == s.through)
+        if q.name in INSIDE or q.wall:                      # heads inside a tube cannot be seen
+            continue
+        k = int(np.abs(s.head).argmax())
+        at = s.at.copy(); at[k] = q.pos[k] + s.head[k] * (reach(q)[k] + .28 * s.thread)
+        S[s.body].append(washer("xyz"[k], at, .85 * s.thread, .35 * s.thread, .28 * s.thread, bevel=.0003, k=12))
+    return {b: ([Cover("metalwork", "alu", *merge(*M[b]))] if M[b] else []) + ([Cover("screws", "dark", *merge(*S[b]))] if S[b] else []) for b in B}
+
+
 def _wheel(p, y_out):
     """Tyre with tread, plus a slotted hub. y_out: +1 if the outside face points away from the body."""
     R, w = p.wheel_r, p.wheel_w / 2
@@ -222,22 +275,23 @@ def _wheel(p, y_out):
 def _hand(p):
     """Four fingers and a thumb inside the hand envelope. Palm faces the body, so palms face each other when standing."""
     z0 = -p.hand_adapter
-    palm = loft("z", [(z0 - .094, 0, .002, .044, .015), (z0 - .055, 0, .002, .045, .017), (z0 - .010, 0, .001, .034, .017), (z0 + .004, 0, 0, .026, .016)],
-                caps=(.010, .008), n=3.2, rings=12)
+    X, Y = p.hand_fx, p.hand_flange_y                          # centre of the mounting flange
+    palm = loft("z", [(z0 - .098, X, Y + .003, .045, .0165), (z0 - .060, X, Y, .0465, .0225), (z0 - .015, X, Y, .040, .0235), (z0 - .0002, X, Y, .027, .0235)],
+                caps=(.010, .004), n=3.2, rings=12)
     seg, tip = [], []
     for i, x in enumerate((-.0345, -.0115, .0115, .0345)):
         L = np.array([(.036, .026, .020), (.040, .029, .021), (.041, .030, .021), (.037, .027, .020)][i])
         L = L * (p.hand_len - .094 - .012) / 0.092
-        pt, ang = np.array([x, .002, z0 - .092]), 0.0
+        pt, ang = np.array([X + x, Y + .004, z0 - .092]), 0.0
         for j, (l, r) in enumerate(zip(L, (.0092, .0086, .0078))):
             ang += (.05, .13, .16)[j]
             nx = pt + l * np.array([0, -math.sin(ang), -math.cos(ang)])
             (tip if j == 2 else seg).append(rod(pt, nx, r, r * .93))
             pt = nx
-    a, b, c = np.array([.036, -.004, z0 - .030]), np.array([.0385, -.013, z0 - .066]), np.array([.036, -.0165, z0 - .094])
-    seg.append(rod(a, b, .0088)); tip.append(rod(b, c, .0085, .0075))
+    a, b, c, e = (np.array([X + x, Y + y, z0 + z]) for x, y, z in ((.040, -.008, -.030), (.0535, -.014, -.056), (.0500, -.0215, -.086), (.0400, -.0245, -.108)))
+    seg += [rod(a, b, .0100), rod(b, c, .0088)]; tip.append(rod(c, e, .0082, .0074))
     return [Cover("palm", "dark", *palm), Cover("fingers", "metal", *merge(*seg)), Cover("fingertips", "accent", *merge(*tip)),
-            Cover("knuckles", "accent", *loft("x", [(-.030, -.0135, z0 - .050, .0045, .010), (.030, -.0135, z0 - .050, .0045, .010)], caps=(.004, .004), rings=4))]
+            Cover("knuckles", "accent", *loft("x", [(X - .030, Y - .0215, z0 - .050, .0035, .010), (X + .030, Y - .0215, z0 - .050, .0035, .010)], caps=(.003, .003), rings=4))]
 
 
 def covers(p=Params()):
@@ -250,14 +304,14 @@ def covers(p=Params()):
 
     # Body. When the robot stands, +x is up and -z is the chest.
     out["trunk"] = [
-        Cover("torso", "white", *loft("x", [(-.004, 0, .010, .064, .050), (.06, 0, .010, .070, .060), (tl * .45, 0, .008, .073, .064), (tl * .70, 0, .005, .080, .068),
-                                            (tl - .055, 0, .003, .098, .067), (tl + .015, 0, .003, .0985, .064), (tl + .058, 0, .008, .075, .050)],
-                                      caps=(.016, .026), n=3.4, k=60, rings=34)),
-        Cover("chest", "visor", *loft("x", [(.075, 0, -.050, .040, .0085), (tl * .6, 0, -.055, .046, .0105), (tl - .03, 0, -.057, .060, .0100)], caps=(.012, .012), n=3.5, rings=14)),
+        Cover("torso", "white", *loft("x", [(.066, 0, .010, .066, .056), (.11, 0, .010, .070, .061), (tl * .45, 0, .008, .073, .064), (tl * .70, 0, .005, .0755, .067),
+                                            (tl - .078, 0, .003, .080, .067), (tl - .055, 0, .003, .097, .067), (tl + .015, 0, .003, .0985, .064), (tl + .058, 0, .008, .075, .050)],
+                                      caps=(.006, .026), n=3.4, k=60, rings=40)),
+        Cover("chest", "visor", *loft("x", [(.090, 0, -.050, .040, .0085), (tl * .6, 0, -.055, .046, .0105), (tl - .03, 0, -.057, .060, .0100)], caps=(.012, .012), n=3.5, rings=14)),
         Cover("chest_light", "glow", *loft("y", [(-.030, tl - .062, -.0668, .0024, .0014), (.030, tl - .062, -.0668, .0024, .0014)], caps=(.002, .002), rings=4)),
-        Cover("spine", "dark", *loft("x", [(.055, 0, .068, .020, .006), (tl * .6, 0, .0695, .026, .006), (tl - .02, 0, .0665, .030, .006)], caps=(.010, .010), rings=12)),
-        Cover("tail", "white", *loft("x", [(-.120, 0, .064, .060, .0095), (.050, 0, .064, .066, .0095)], caps=(.014, .02), n=3.5, rings=12), 1.0),
-        Cover("pelvis", "white", *loft("x", [(-.1325, 0, .004, .1085, .0615), (-.068, 0, .004, .1120, .0625)], caps=(.018, .006), n=3.6, k=60, rings=12), 1.0),
+        Cover("spine", "dark", *loft("x", [(.080, 0, .068, .020, .006), (tl * .6, 0, .0695, .026, .006), (tl - .02, 0, .0665, .030, .006)], caps=(.010, .010), rings=12)),
+        Cover("tail", "white", *loft("x", [(-.120, 0, .066, .060, .0080), (-.0635, 0, .066, .062, .0080)], caps=(.010, .004), n=3.5, rings=6), 1.0),
+        Cover("pelvis", "white", *loft("x", [(-.1325, 0, .004, .1120, .0635), (-.068, 0, .004, .1150, .0645)], caps=(.018, .006), n=3.6, k=60, rings=12), 1.0),
         Cover("tail_light", "accent", *loft("y", [(-.045, -.1322, .004, .0018, .0035), (.045, -.1322, .004, .0018, .0035)], caps=(.003, .003), rings=4)),
         Cover("neck", "dark", *drum("x", (tl + .062, 0, .013), .034, .020)),
     ]
@@ -269,8 +323,7 @@ def covers(p=Params()):
 
     # Leg. Everything is outboard of the thigh plate so the upright leg clears the hip motor.
     yh = p.y_leg - .055
-    out["hip"] = [mot("hip_motor", a["hip_pitch"], (0, yh, 0), "y"),
-                  Cover("hip_block", "metal", *loft("x", [(-.066, .004, 0, .022, .038), (-.012, .004, 0, .022, .034)], caps=(.004, .006), rings=6))]
+    out["hip"] = [mot("hip_motor", a["hip_pitch"], (0, yh, 0), "y")]
     T = p.thigh
     out["thigh"] = [
         Cover("thigh_cover", "white", *loft("z", [(-T - .042, -.004, .0470, .033, .0150), (-T, -.006, .0470, .0430, .0160), (-T + .075, -.006, .0440, .0400, .0190), (-T * .5, -.004, .0405, .0450, .0235),
@@ -283,39 +336,39 @@ def covers(p=Params()):
     out["shank"] = [
         Cover("shank_cover", "white", *loft("z", [(-S - .030, 0, -.004, .026, .0200), (-S + .055, 0, -.005, .0275, .0200), (-S * .5, -.004, -.008, .0360, .0250), (-.110, -.004, -.0085, .0400, .0310),
                                                   (-.0635, 0, -.0070, .0380, .0310)], caps=(.018, .008), n=2.8, rings=26), 1.0),
-        Cover("knee_plate", "metal", *loft("z", [(-.092, 0, -.0325, .033, .0045), (0, 0, -.0325, .046, .0045), (.044, 0, -.0325, .030, .0045)], caps=(.01, .02), n=2.4, rings=14)),
         mot("hub_motor_v", a["rear_wheel"], (0, ym, -S), "y", 0)]
     out["rwheel"] = _wheel(p, +1)
 
     # Arm
-    ys = .075
+    ys = p.y_arm - .154
+    B = {q.name: q for q in sum((v for v in parts_of(p)[0].values()), [])}
+    face = B["arm_plate"].pos[0] - B["arm_plate"].size[0] / 2        # the turning plate starts here, so the fixed cap stops just before it
     out["shoulder"] = [
-        Cover("shoulder_cap", "white", *lathe("x", (0, ys, 0), [(.010, -.0365), (.040, -.0355), (.051, -.030), (.0565, -.020), (.058, -.006), (.058, .006), (.0565, .020), (.051, .030), (.040, .0355), (.010, .0365)]), 1.0),
-        Cover("shoulder_dot", "accent", *drum("x", (.0368, ys, 0), .016, .0018, bevel=.0012)),
-        Cover("shoulder_block", "metal", *loft("y", [(-.0275, 0, 0, .024, .034), (.024, 0, 0, .024, .034)], caps=(.004, .004), rings=6))]
-    out["shroll"] = [mot("yaw_motor_v", a["arm_yaw"], (0, 0, -.085), "z")]
+        Cover("shoulder_cap", "white", *lathe("x", (0, ys, 0), [(.010, -.0385), (.040, -.0375), (.051, -.032), (.0560, -.022), (.0575, -.006), (.0575, .006), (.0570, face - .006), (.0550, face - .003), (.0200, face - .0028)]), 1.0)]
+    zy = B["arm_yaw_motor"].pos[2]
+    out["shroll"] = [mot("yaw_motor_v", a["arm_yaw"], (0, 0, zy), "z"),
+                     Cover("shoulder_dot", "accent", *drum("x", (face + .0085, 0, .004), .0225, .0012, bevel=.0008))]
     U = p.upper
     out["upper"] = [
-        Cover("upper_cover", "white", *loft("z", [(-U + .0575, 0, 0, .0370, .0275), (-U + .090, 0, 0, .0355, .0290), (-.135, 0, 0, .0400, .0360), (-.1125, 0, 0, .0420, .0400)], caps=(.005, .008), n=2.7, rings=18), 1.0),
+        Cover("upper_cover", "white", *loft("z", [(-U + .0575, 0, 0, .0370, .0275), (-U + .090, 0, 0, .0355, .0290), (-.140, 0, 0, .0400, .0360), (zy - a["arm_yaw"].length / 2 - .0015, 0, 0, .0420, .0400)], caps=(.005, .008), n=2.7, rings=18), 1.0),
         mot("elbow_motor_v", a["elbow"], (0, 0, -U), "y")]
 
     # Forearm: a pocketknife handle. The hand lies in the slot beside the arm and swings out through the open front edge.
     F = p.fore
-    yh1 = -(a["wrist"].length / 2 + .004 + p.hand_t)             # inner face of the hand
-    hx, top = p.hand_w / 2, -F + p.hand_adapter + p.hand_len    # hand half-width, top of the folded hand
-    gap = .0030                                                 # air between the hand and the slot
-    slot = (-hx - gap, -a["wrist"].length / 2 - .0005, yh1 - gap)
+    top = -F + p.hand_adapter + p.hand_len                      # top of the folded hand
+    back, cheek, side = B["tray_back"], B["tray_cheek"], B["tray_side"]
+    slot = (back.pos[0] - back.size[0] / 2, side.pos[1] + side.size[1] / 2, cheek.pos[1] - cheek.size[1] / 2)       # the cover wraps the outside of the metal slot
     out["fore"] = [
         Cover("fore_cover", "white", *sleeve([(-F + .036, slot[0] - .0022, .034, .0240, slot[2] - .0022), (-F + .088, slot[0] - .0022, .046, .0245, slot[2] - .0024),
-                                              (-F + .125, slot[0] - .0022, .053, .0400, slot[2] - .0026), (-F + .170, slot[0] - .0022, .054, .0460, slot[2] - .0026),
-                                              (top + .006, slot[0] - .0022, .047, .0455, slot[2] - .0022)], slot), .62),
+                                              (-F + .125, slot[0] - .0022, .053, .0400, slot[2] - .0026), (-F + .170, slot[0] - .0022, .050, .0450, slot[2] - .0026),
+                                              (top - .003, slot[0] - .0022, .030, .0400, slot[2] - .0022)], slot), .62),
         Cover("elbow_cap", "white", *loft("z", [(-.075, 0, .0400, .040, .0045), (0, 0, .0400, .050, .0045), (.050, 0, .0400, .034, .0045)], caps=(.01, .02), n=2.4, rings=14), 1.0),
         Cover("elbow_dot", "accent", *drum("y", (0, .0448, 0), .016, .0016, bevel=.001)),
-        Cover("wrist_block", "metal", *loft("z", [(-F - .034, 0, 0, .031, .0255), (-F + .034, 0, 0, .031, .0255)], caps=(.006, .006), n=4, rings=6)),
     ]
-    out["hand"] = [Cover("hand_mount", "dark", *loft("z", [(-.024, 0, .004, .024, .0215), (.018, 0, .006, .020, .0205)], caps=(.005, .006), rings=6))] + _hand(p)
-    out["hand"][1:] = [Cover(x.name, x.mat, x.v, x.f) for x in out["hand"][1:]]
+    out["hand"] = _hand(p)
     out["fwheel"] = _wheel(p, +1)
+    for body, extra in metalwork(p).items():
+        out[body] = out.get(body, []) + extra
     return out
 
 
