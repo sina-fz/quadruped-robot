@@ -5,7 +5,7 @@ from mission import Mission, Case
 
 CASES = [
     Case("nominal"),
-    Case("mass +20 % (6.5 kg)", extra_mass=6.5),
+    Case("mass +6.5 kg (18 %)", extra_mass=6.5),
     Case("1 kg in each hand", payload=1.0),
     Case("2 kg in each hand", payload=2.0),
     Case("slippery floor, mu 0.5", friction=0.5),
@@ -17,7 +17,7 @@ CASES = [
     Case("IMU off by -1 deg", imu_bias_deg=-1.0),
     Case("noise + 8 ms delay", noise=True, delay_ms=8),
     Case("noise + 15 ms delay", noise=True, delay_ms=15),
-    Case("combined: +20 % mass, mu 0.5, noise, 8 ms, 1 deg", extra_mass=6.5, friction=0.5, noise=True, delay_ms=8, imu_bias_deg=1.0),
+    Case("combined: +6.5 kg, mu 0.5, noise, 8 ms, 1 deg", extra_mass=6.5, friction=0.5, noise=True, delay_ms=8, imu_bias_deg=1.0),
 ]
 
 

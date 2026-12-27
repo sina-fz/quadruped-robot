@@ -79,8 +79,8 @@ To change the battery, take off the front half of the shell and the hatch.
 
 ## 4. What the motors dictate
 
-Measured on RobStride's own [manuals and 3D models](https://github.com/RobStride/Product_Information). Every screw in the design was compared with the
-holes in those models and lands on one.
+Measured on RobStride's own [manuals and 3D models](https://github.com/RobStride/Product_Information). Every screw that goes into a motor was compared
+with the holes in those models and lands on one.
 
 | | RS00 | RS03 | RS04 | RS06 |
 |---|---|---|---|---|

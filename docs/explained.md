@@ -175,7 +175,8 @@ sensor noise and a delay on the commands. The robot floats free. Nothing holds i
 So the shape can work, and these motors are strong enough on paper. It does not show that a real robot will behave the same way.
 
 These numbers are for the design with real brackets, about 3 kg heavier than the first one. That weight has a price: the first one still passed at 15 ms, and
-holding still in the half-up crouch now takes 102 % of what the hip motor can hold for long. The robot passes through that pose in a moment, but it should not stop there.
+holding still in the half-up crouch now takes 102 % of what the hip motor can hold for long. The robot only passes through it, with the hip motors above
+their long-term rating for about 2.5 seconds while it rises. It should not stop there.
 
 Two smaller findings from driving it live:
 

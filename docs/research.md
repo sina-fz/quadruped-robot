@@ -114,10 +114,10 @@ encoder values, because RobStride drivers run that loop inside the motor.
 | Test | Result |
 |---|---|
 | Normal mission | Pass. Busiest motor averages 51 % of its stall-continuous rating; motors average 83 W together, peak 397 W |
-| +20 % unknown mass; 1 kg per hand; friction 0.5 and 0.35 | Pass |
+| +6.5 kg unknown mass (18 %); 1 kg per hand; friction 0.5 and 0.35 | Pass |
 | Shoves of 20 and 30 N.s, and 20 N.s from the front | Pass |
 | IMU tilted 1 degree either way; sensor noise with 8 ms delay | Pass |
-| All together: +20 % mass, friction 0.5, noise, 8 ms, 1 degree | Pass |
+| All together: +6.5 kg, friction 0.5, noise, 8 ms, 1 degree | Pass |
 | 2 kg per hand | **Fail**, narrowly: drifts 0.305 m, limit 0.30 m |
 | Sensor noise with 15 ms delay | **Fail**: it does not fall, but the wheel motors shake at their limit 3.5 % of the time (limit 1 %) |
 | 20 random combinations the controller was never tuned on | Pass, 20 of 20 |
