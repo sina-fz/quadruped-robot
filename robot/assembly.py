@@ -16,7 +16,6 @@ from screws import HEAD, around, motor_screws, parts_of, plate_screws, right
 from shapes import inside, reach, shift
 
 KEY = 0.015             # m, room for the short arm of a hex key behind the screw
-DRILL = 35              # mm, deepest access hole through the part itself
 X, Y, Z = np.eye(3)
 FAR = 0.16
 # (what to do, the part that moves, the way it comes OUT again, what gets fastened)
@@ -150,13 +149,15 @@ class Shop:
         return hit
 
     def open_path(self, s, present):
-        """What stands in the way of one screw: (parts of others, mm to drill through its own part, does a straight long key reach it)."""
+        """What stands in the way of one screw: (parts of others, mm of access hole through its own part, does a straight long key reach it).
+        Negative mm: the hole for the key does not come out anywhere."""
         base = s.at + self.at[s.body] + s.head * (s.seat + .0003)
         r, L = HEAD / 2 * s.thread + .00025, s.length + KEY
         rings = lambda rad, t: np.concatenate([base + np.outer(t, s.head)] + [around(base + np.outer(t, s.head), s.head, rad * f, 10) for f in (.5, 1)])
         P = rings(r, np.arange(0, L, .001)); long = rings(.5 * s.thread + .0005, np.arange(0, .12, .002))
+        end = around(base[None] + s.head * (L - .0005), s.head, .5 * s.thread, 10)
         own = f"{s.body}:{piece_of(s.through)}"
-        other, drill, straight = set(), 0.0, True
+        other, drill, straight, blind = set(), 0.0, True, False
         for k in present:
             for q in self.parts[k]:
                 h = inside(q, P, -.0001)
@@ -165,7 +166,8 @@ class Shop:
                 elif h.any():
                     drill = max(drill, 1000 * float(np.ptp((P[h] - base) @ s.head)) + 1)
                 straight &= not inside(q, long, -.0001).any()
-        return other, drill, straight
+                blind |= k == own and q.kind != "screw" and bool(inside(q, end, -.0001).any())          # still metal where the key should come out
+        return other, -1 if blind else drill, straight
 
 
 def check_step(n):
@@ -187,8 +189,8 @@ def check_step(n):
             other, drill, straight = S.open_path(s, A | B)
             if other:
                 bad.append(f"{k}: a screw at {(s.at * 1000).round(0)} is covered by {', '.join(sorted(other))}")
-            if drill > DRILL:
-                bad.append(f"{k}: a screw at {(s.at * 1000).round(0)} is {drill:.0f} mm deep inside its own part")
+            if drill < 0:
+                bad.append(f"{k}: a screw at {(s.at * 1000).round(0)} is buried inside its own part")
             out.append((k, round(drill), straight))
     return n, out, bad
 

@@ -4,7 +4,7 @@
    in params.py, and each of those joints has a real contact area. Touching by chance does not count.
 2. Every motor must be bolted at both ends: all its screw holes must land in the metal of the part that holds it,
    and in the metal of the part that it turns.
-3. Every screw must have metal around it, and at least one diameter of thread in use.
+3. Every screw must have metal around it, and at least one diameter of thread in use, or all that the motor has.
 4. Joints with a second bearing: the pin must sit in the bearing, on its axis, and fit its hole.
 5. Nothing on the turning side may touch the motor's still ring, and nothing may stand where a motor's plug goes.
 """
@@ -64,7 +64,8 @@ def run(p=None, verbose=True):
             bad.append(f"{label}: only {n} of {len(S)} screws have metal around them")
         if not end and into != "hand" and not s.nut and sum(in_metal(piece(s.body, into), x, -x.head, 0.8) for x in S) < len(S):
             bad.append(f"{label}: threads run out of the metal")
-        if min(x.grip for x in S) < 0.99 * s.thread:
+        offered = MOTOR_FACES[p.act[j].name]["deep"][end == "out"] if end else 1.0
+        if min(x.grip for x in S) < 0.99 * min(s.thread, offered):
             bad.append(f"{label}: only {min(x.grip for x in S) * 1000:.1f} mm of thread in use")
         if end:
             X = np.array([x.at for x in S])

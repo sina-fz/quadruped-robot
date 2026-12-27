@@ -38,7 +38,7 @@ RS00 = Actuator("RS00", 0.310, 0.057, 0.0521, 14, 5, 3.6, 0.001,
                 ((0, 320), (5, 270), (8, 225), (12, 150), (14, 100)), 1.48, 1.5, 125, _RS)
 RS03 = Actuator("RS03", 0.928, 0.106, 0.0566, 60, 21, 13, 0.02,
                 ((0, 195), (10, 188), (20, 187), (30, 178), (50, 145), (60, 120)), 2.36, 0.39, 225, _RS)
-RS04 = Actuator("RS04", 1.510, 0.120, 0.056, 120, 35, 28.5, 0.04,
+RS04 = Actuator("RS04", 1.510, 0.120, 0.0527, 120, 35, 28.5, 0.04,
                 ((0, 200), (10, 190), (40, 184), (60, 160), (80, 148), (120, 95)), 2.10, 0.16, 255, _RS)
 RS06 = Actuator("RS06", 0.615, 0.088, 0.0505, 36, 11, 8, 0.012,
                 ((0, 480), (5, 430), (11, 426), (20, 390), (30, 320), (36, 280)), 1.10, 0.23, 210, _RS)
@@ -150,21 +150,24 @@ class Face:
 # out: the turning face. back: the free threaded holes on the rear of the housing. plane: turning face to the rear mounting surface.
 # cap: the round cover that sticks out behind that surface, so a flat plate cannot reach the holes and needs a ring.
 # deep: usable thread (back, out), starting this far below the surface: (back, out).
+#        RS04 front: the maker's drawing says 6.5 mm, the 3D model 3.5. The short one is used here, so the screws fit either way.
 # bumps: what else stands up from that surface, so the bracket needs a pocket there: (angles, radius, pocket diameter, pocket depth).
 #        On the RS03 and RS06 these are the heads of the motor's own screws, on the RS04 the plug.
 # still: a raised ring of the housing, level with the turning face, that does NOT turn: (inner, outer diameter). What bolts to the turning
 #        face gets a groove there, or it would rub.
+# pins: steel pins that stand out of the turning face and carry the torque with the screws: (angles, distance from the shaft, diameter, height).
 # plug: power and data come out here: (angles, distance from the shaft, behind the turning face, width, height). There are two, for a chain.
 GROOVE = 0.001          # m, depth of that groove
 PLUG = 0.017            # m, room for a plug whose wires bend right behind it
 MOTOR_FACES = {
     "RS00": dict(out=Face(6, .003, .027), back=Face(4, .003, .038, (45, 135, 225, 315)), plane=.0521, cap=0.0, deep=(.004, .005), skip=(0, 0), bumps=(), still=(), plug=((0, 180), .0285, .0405, .017, .008)),
-    "RS03": dict(out=Face(6, .004, .03036), back=Face(4, .004, .098, (23, 157, 203, 337)), plane=.0420, cap=.0803, deep=(.008, .006), skip=(.0025, 0),
-                 bumps=((67, 113, 247, 293), .049, .0080, .0043), still=(.059, .070), plug=((0, 180), .0383, .0522, .029, .0080)),
-    "RS04": dict(out=Face(9, .005, .036), back=Face(10, .004, .106, tuple(21 + 36 * i for i in range(10))), plane=.0425, cap=.0950, deep=(.006, .0065), skip=(0, 0),
-                 bumps=((-69,), .053, .0245, .0135), still=(), plug=((-69,), .060, .0490, .018, .010)),
-    "RS06": dict(out=Face(6, .004, .024), back=Face(4, .003, .082, (67, 113, 247, 293)), plane=.0345, cap=.0702, deep=(.008, .006), skip=(.002, 0),
-                 bumps=((23, 157, 203, 337), .041, .0066, .0033), still=(.048, .052), plug=((90, 270), .0331, .0417, .018, .009)),
+    "RS03": dict(out=Face(6, .004, .03036), back=Face(4, .004, .098, (22.5, 157.5, 202.5, 337.5)), plane=.0420, cap=.0803, deep=(.008, .006), skip=(.0025, 0),
+                 bumps=((67.5, 112.5, 247.5, 292.5), .049, .0080, .0043), still=(.059, .070), plug=((0, 180), .0383, .0522, .029, .0080)),
+    "RS04": dict(out=Face(9, .005, .036, (15, 45, 75, 135, 165, 195, 255, 285, 315)), back=Face(10, .004, .106, tuple(15 + 36 * i for i in range(10))), plane=.0395, cap=.0950, deep=(.006, .0035), skip=(0, 0),
+                 bumps=((-75,), .053, .0245, .0135), still=(.060, .1205), pins=((105, 225, 345), .01793, .006, .00325),
+                 plug=((-75,), .060, .0460, .018, .010)),
+    "RS06": dict(out=Face(6, .004, .024), back=Face(4, .003, .082, (67.5, 112.5, 247.5, 292.5)), plane=.0345, cap=.0702, deep=(.008, .006), skip=(.002, 0),
+                 bumps=((22.5, 157.5, 202.5, 337.5), .041, .0066, .0033), still=(.048, .052), plug=((90, 270), .0331, .0417, .018, .009)),
 }
 
 
@@ -195,14 +198,14 @@ class Mount:
 
 MOUNTS = {
     "hip_roll": Mount("trunk", "hip_roll_motor_L", "rear_bulkhead", "hip", "hip_flange", 1),
-    "hip_pitch": Mount("hip", "hip_pitch_motor", "hip_ring", "thigh", "thigh_hub", 1, -3),
-    "knee": Mount("thigh", "knee_motor", "knee_ring", "shank", "knee_output_plate", -1),
+    "hip_pitch": Mount("hip", "hip_pitch_motor", "hip_ring", "thigh", "thigh_hub", 1, 3, 3),
+    "knee": Mount("thigh", "knee_motor", "knee_ring", "shank", "knee_output_plate", -1, 6, 6),
     "rear_wheel": Mount("shank", "rear_hub_motor", "rear_hub_ring", "rwheel", "rear_web", 1, 90),
     "sh_pitch": Mount("trunk", "sh_pitch_motor_L", "shoulder_ring_L", "shoulder", "shoulder_flange", 1, 0, 30, 1),
     "sh_roll": Mount("shoulder", "sh_roll_motor", "roll_ring", "shroll", "arm_plate", 1),
     "arm_yaw": Mount("shroll", "arm_yaw_motor", "yaw_ring", "upper", "yaw_plate", -1),
     "elbow": Mount("upper", "elbow_motor", "elbow_ring", "fore", "elbow_output_plate", 1, 90, wire=1),
-    "wrist": Mount("fore", "wrist_motor", "wrist_wall", "hand", "hinge_disc", -1),
+    "wrist": Mount("fore", "wrist_motor", "wrist_wall", "hand", "hinge_disc", -1, 0, 30),
     "front_wheel": Mount("fore", "front_hub_motor", "front_hub_ring", "fwheel", "front_web", 1, 90),
 }
 
@@ -358,15 +361,15 @@ def bodies(p: Params):
             _motor("hip_pitch_motor", a["hip_pitch"], (0, y_hp, 0), "y", False)]),
         "thigh": ("hip", "hip_pitch", "y", (0, y_hp, 0), [
             # Single-sided tube outboard of both motors, so the upright thigh clears the hip-roll motor.
-            replace(metal("thigh_link", "box", (0.060, 0.026, p.thigh + 0.06), (0, half["hip_pitch"] + 0.013, -p.thigh / 2), wall=0.0025, extra=0.02),
-                    cuts=(("y", (0, half["hip_pitch"] + 0.0247, 0), 0.050, 0.0045, 0),)),                       # opening for the nine hip screws
-            metal("thigh_hub", "cyl", (0.060, 0.012), (0, half["hip_pitch"] + 0.006, 0), "y", fill=0.9, collide=False),
-            metal("knee_plate", "cyl", (0.118, 0.0055), (0, half["knee"] + 0.00275, -p.thigh), "y", bore=0.030, fill=0.7, collide=False),        # backs the whole ring
+            replace(metal("thigh_link", "box", (0.060, 0.026, p.thigh + 0.06), (0, half["hip_pitch"] + GROOVE + 0.013, -p.thigh / 2), wall=0.0025, extra=0.02),
+                    cuts=(("y", (0, half["hip_pitch"] + 0.0257, 0), 0.050, 0.0045, 0),)),                       # opening for the nine hip screws
+            metal("thigh_hub", "cyl", (0.060, 0.0125), (0, half["hip_pitch"] + 0.00625, 0), "y", fill=0.9, collide=False),
+            metal("knee_plate", "cyl", (0.118, 0.006), (0, half["knee"] + 0.003, -p.thigh), "y", bore=0.030, fill=0.7, collide=False),        # backs the whole ring
             ring("knee_ring", "knee", (0, (y_kb + half["knee"]) / 2, -p.thigh), "y", half["knee"] - y_kb),
             _motor("knee_motor", a["knee"], (0, 0, -p.thigh), "y", sign=-1)]),
         "shank": ("thigh", "knee", "y", (0, 0, -p.thigh), [
-            metal("knee_output_plate", "box", (0.060, 0.008, 0.137), (0, -half["knee"] - 0.004, -0.0385), fill=0.85),
-            metal("knee_spacer", "box", (0.050, 0.010, 0.044), (0, -0.023, -0.085), fill=0.7),                # joins the plate to the tube
+            metal("knee_output_plate", "box", (0.060, 0.0085, 0.137), (0, -half["knee"] - 0.00425, -0.0385), fill=0.85),
+            metal("knee_spacer", "box", (0.050, half["knee"] - 0.018, 0.044), (0, -(half["knee"] + 0.018) / 2, -0.085), fill=0.7),                # joins the plate to the tube
             metal("shank_link", "box", (0.050, 0.036, S - 0.018), (0, 0, -0.063 - (S - 0.018) / 2), wall=0.002, extra=0.02),
             metal("shank_head", "box", (0.046, 0.012, 0.044), (0, -0.010, -0.085), collide=False),                # block inside the tube, for the threads
             ring("rear_hub_ring", "rear_wheel", (0, (0.018 + y_wr + rear("rear_wheel")) / 2, -S), "y", y_wr + rear("rear_wheel") - 0.018),
@@ -474,6 +477,10 @@ def make_room(tree, off, p):
         if f["still"]:
             c = minus(on_motor(mo, mt.sign, 0, 0, 0), off[mt.child])
             take(group(mt.turns), (mo.axis, c, f["still"][1] + 0.0015, 2 * GROOVE, f["still"][0] - 0.010))
+        if f.get("pins"):
+            angles, r, dia, high = f["pins"]
+            for a in angles:
+                take(group(mt.turns), (mo.axis, minus(on_motor(mo, mt.sign, a + mt.spin, r, 0), off[mt.child]), dia, 2 * high + 0.001, 0))
         angles, r, behind, wide, high = f["plug"]
         a = angles[mt.wire] + mt.turn
         at = on_motor(mo, mt.sign, a, r + PLUG / 2, behind)

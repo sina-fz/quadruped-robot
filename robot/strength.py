@@ -8,7 +8,7 @@ Every screw is taken at its real place (screws.py), with the load from the worst
 import json, math, pathlib, sys
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
-from params import Params, bodies, MOUNTS, SECOND_BEARING
+from params import Params, bodies, GROOVE, MOUNTS, SECOND_BEARING
 from screws import motor_screws, plate_screws
 
 OUT = pathlib.Path(__file__).parent.parent / "results"
@@ -131,15 +131,15 @@ def check(p=None, verbose=True):
              weld("front_hub_ring", .025, .002, *J("front_wheel")), weld("yaw_ring", .040, .002, *J("arm_yaw")), weld("yaw_plate", .022, .0025, *J("arm_yaw")),
              weld("shoulder_flange", .021, .003, *J("sh_pitch"))]
     # Thin places: a plate bends easily about its thin side, so only the part of the load that bends it that way counts there.
-    q = P["knee_output_plate"]; rows.append(section("knee_output_plate", L["knee"][2] + side("knee") * 0.02, side("knee"), q.size[0], q.size[1], 0, PLAIN, " across the plate"))
-    rows.append(section("knee_output_plate, in its plane", max(p.peak("knee"), L["knee"][3]), side("knee"), q.size[1], q.size[0] - 0.011, 0, PLAIN, flat=True))       # less two screw holes
-    q = P["elbow_output_plate"]; rows.append(section("elbow_output_plate", L["elbow"][2] + side("elbow") * 0.02, side("elbow"), q.size[0], q.size[1], 0, PLAIN, " across the plate"))
-    q = P["arm_plate"]; rows.append(section("arm_plate", L["sh_roll"][2], side("sh_roll"), q.size[1], q.size[0], 0, PLAIN, " across the plate"))
+    q = P["knee_output_plate"]; rows.append(section("knee_output_plate", L["knee"][2] + side("knee") * 0.02, side("knee"), q.size[0], q.size[1] - GROOVE, 0, PLAIN, " across the plate"))
+    rows.append(section("knee_output_plate, in its plane", max(p.peak("knee"), L["knee"][3]), side("knee"), q.size[1] - GROOVE, q.size[0] - 0.011, 0, PLAIN, flat=True))       # less two screw holes
+    q = P["elbow_output_plate"]; rows.append(section("elbow_output_plate", L["elbow"][2] + side("elbow") * 0.02, side("elbow"), q.size[0], q.size[1] - GROOVE, 0, PLAIN, " across the plate"))
+    q = P["arm_plate"]; rows.append(section("arm_plate", L["sh_roll"][2], side("sh_roll"), q.size[1], q.size[0] - GROOVE, 0, PLAIN, " across the plate"))
     q = P["roll_ring"]; rows.append(section("roll_ring at the tab", L["sh_roll"][2], side("sh_roll"), 0.055, q.size[1], 0, PLAIN, " across the plate"))
     q = P["shoulder_tab"]; rows.append(section("shoulder_tab", L["sh_roll"][2], side("sh_roll"), q.size[2], q.size[0], 0, WELDED, " across the plate"))
     q = P["elbow_tab"]; rows.append(section("elbow_tab", L["elbow"][2], side("elbow"), q.size[0], q.size[1], 0, WELDED, " across the plate"))
     q = P["hip_ring"]; rows.append(section("hip_ring at the lug", L["hip_pitch"][2], side("hip_pitch"), 0.045, q.size[1], 0, PLAIN, " across the plate"))
-    q = P["hip_flange"]; rows.append(section("hip_flange", L["hip_roll"][2] / 2, side("hip_roll"), q.size[2], q.size[0], 0, PLAIN, " (half goes to the front bearing)"))
+    q = P["hip_flange"]; rows.append(section("hip_flange", L["hip_roll"][2] / 2, side("hip_roll"), q.size[2], q.size[0] - GROOVE, 0, PLAIN, " (half goes to the front bearing)"))
     q = P["wrist_wall"]; rows.append(section("wrist_wall", L["front_wheel"][2] + side("front_wheel") * 0.02, side("front_wheel"), q.size[0], q.size[1], 0, WELDED, " across the plate"))
     q = P["hinge_arm"]; rows.append(section("hinge_arm", tot("wrist"), side("wrist"), q.size[0], q.size[2], 0, PLAIN))
     q = P["cheek_end"]; rows.append(section("cheek_end, in its plane", side("wrist") / 2 * 0.06, side("wrist") / 2, q.size[1], q.size[0] - 0.012, 0, PLAIN, flat=True))
@@ -155,7 +155,7 @@ def check(p=None, verbose=True):
         print("What the motors' own bearings must carry (RobStride gives no limit, so ask them):")
         for j, n, R, A, B in sorted(bearing, key=lambda x: -x[4]):
             print(f"  {j:12s} {n}  {R:4.0f} N sideways, {A:4.0f} N along the shaft, {B:4.0f} N.m tilting" + ("  (shared with a second bearing)" if j in ("hip_roll", "wrist") else ""))
-    print(f"strength: {len(rows)} checks, {len(bad)} below a safety factor of {GOAL:g}. Weakest: {rows[0]['part']} at {rows[0]['safety']:.1f}")
+    print(f"strength: {len(rows)} checks, {len(bad)} below the goal (safety factor {GOAL:g}, bearings 1.5 on their static rating). Weakest: {rows[0]['part']} at {rows[0]['safety']:.1f}")
     (OUT / "strength.json").write_text(json.dumps(dict(rows=rows, motor_bearings=bearing), indent=1))
     return bad
 
