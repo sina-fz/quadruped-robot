@@ -9,6 +9,8 @@ Everything here comes from two files, `robot/params.py` (parts) and `robot/screw
 
 The hand turns like the blade of a pocketknife, and it is held on both sides.
 
+![the hand hinge](../results/web/7_hand_joint.jpg)
+
 1. The hinge motor (RS00) sits in a metal sleeve at the end of the forearm and is bolted to a 5 mm wall.
 2. A metal disc is screwed to the turning face of that motor. An arm goes from the disc across the slot.
 3. The far end of the arm is a 12 mm pin. It turns in a ball bearing in the other side of the slot, so the motor does not carry the hand alone.
@@ -105,7 +107,7 @@ Four things are easy to miss, and all of them changed the design:
 | `python cad/build_cad.py screws` | Does every screw fit its hole in the real CAD solids? |
 
 The strength check uses the worst of seven hard runs (shoves, extra weight, a weight in each hand, noise with delay), with the load in the worst direction and every joint
-motor at full torque. The goal is twice the strength needed, and 1.5 times for bearings. All 59 checks pass. The weakest are the front hip bearing (2.0), the knee arm (2.1)
+motor at full torque. The goal is twice the strength needed, and 1.5 times for bearings. All 59 checks pass. The weakest are the front hip bearing (2.0), the knee arm (2.2)
 and the screws between hip motor and thigh (2.2).
 
 The hand hinge motor is limited to 8 N.m of its 14. At full torque it could tear the screws out of the printed hand, and the robot never needed more than 5.
@@ -115,20 +117,20 @@ The hand hinge motor is limited to 8 N.m of its 14. At full torque it could tear
 **Ask RobStride before ordering metal**
 
 - How much sideways force and tilting can each motor's own bearing take? They publish nothing. The largest loads are 91 N.m of tilting at the hip (RS04), 55 at the knee
-  (RS04), 33 at the shoulder (RS03) and arm twist (RS06), and 410 N sideways at a back wheel (RS06). **This is the biggest open question.**
+  (RS04), 33 at the shoulder (RS03) and arm twist (RS06), and about 380 N sideways at a back wheel (RS06). **This is the biggest open question.**
 - How deep are the RS04's front threads? The drawing says 6.5 mm and the 3D model 3.5 mm. The screws here fit both.
 
 **Not designed yet**
 
 - Cable routes. There is room at each plug, but no path along the limbs and through the joints.
 - The printed covers in the pictures. They have no fixing points and are not in the CAD. They would add about 1.5 kg to the 35.8 kg.
-- Weight-saving pockets. The weights assume them, but the CAD parts are drawn solid, so they are heavier than the list says.
+- Weight-saving pockets. The weights assume them, but the CAD parts are drawn solid. Made as drawn, the metal would weigh about 2.8 kg more.
 - Where cameras, computer boards and the emergency stop are fixed inside their boxes.
 
 **Not proven**
 
 - The strength numbers are hand calculations. They leave out sharp corners, weld fatigue, drops and heat. A stress analysis (FEA) should come before cutting metal.
-- The checks look at 15 mm of free room behind each screw, but not at room to swing the key. About 30 screws need a short key.
+- The checks look at 15 mm of free room behind each screw, but not at room to swing the key. About 60 screws need a short key.
 - The thumb of the real hand has to fold across the palm to fit the slot. That was measured on the maker's CAD, not on a real hand.
 
 The first thing to build is still **one back leg**. It tests the motors, the knee and hip joints, and most of these questions, before the rest is ordered.

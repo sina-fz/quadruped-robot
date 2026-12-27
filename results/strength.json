@@ -3,340 +3,340 @@
   {
    "part": "hip bearing 6202",
    "what": "15 x 35 x 11 mm",
-   "load": "1910 N",
-   "safety": 1.963295586400951,
+   "load": "1908 N",
+   "safety": 1.9658621425961638,
    "need": 1.5
   },
   {
    "part": "knee_output_plate",
    "what": "60 x 8 mm solid",
-   "load": "63 N.m across the plate, 112 MPa",
-   "safety": 2.1490290135537493
+   "load": "63 N.m across the plate, 111 MPa",
+   "safety": 2.1529339918084345
   },
   {
    "part": "hip_pitch: RS04 turning face",
    "what": "9 x M5x16",
-   "load": "777 N across, 1240 N pull per screw",
-   "safety": 2.2172141854071734
+   "load": "776 N across, 1239 N pull per screw",
+   "safety": 2.2184702014805247
   },
   {
    "part": "hand_plate + hand",
    "what": "4 x M3x10",
-   "load": "128 N across, 355 N pull per screw",
-   "safety": 2.3890269493649248
+   "load": "128 N across, 356 N pull per screw",
+   "safety": 2.3855420719508778
   },
   {
    "part": "thigh_link",
    "what": "60 x 26 mm, 2.5 mm wall",
    "load": "150 N.m, 43 MPa",
-   "safety": 2.553892206545325
+   "safety": 2.55333820556784
   },
   {
    "part": "hip_flange",
    "what": "64 x 7 mm solid",
    "load": "49 N.m (half goes to the front bearing), 93 MPa",
-   "safety": 2.567046268699155
-  },
-  {
-   "part": "knee_spacer + shank_link",
-   "what": "4 x M5x30",
-   "load": "1753 N across, 1671 N pull per screw",
-   "safety": 2.6412437658518746
+   "safety": 2.568508335743943
   },
   {
    "part": "arm_plate",
    "what": "44 x 7 mm solid",
    "load": "33 N.m across the plate, 91 MPa",
-   "safety": 2.644801446289392
+   "safety": 2.6467073867512583
+  },
+  {
+   "part": "knee_spacer + shank_link",
+   "what": "4 x M5x30",
+   "load": "1748 N across, 1668 N pull per screw",
+   "safety": 2.6479833036270457
   },
   {
    "part": "hip_roll: RS03 turning face",
    "what": "6 x M4x14",
-   "load": "692 N across, 1419 N pull per screw",
-   "safety": 2.656690764781929
+   "load": "692 N across, 1415 N pull per screw",
+   "safety": 2.6633505070692616
   },
   {
    "part": "hip_ring at the lug",
    "what": "45 x 12 mm solid",
    "load": "91 N.m across the plate, 77 MPa",
-   "safety": 3.0996405004152336
+   "safety": 3.0976805966313146
   },
   {
    "part": "shank_link",
    "what": "50 x 36 mm, 2 mm wall",
    "load": "132 N.m, 35 MPa",
-   "safety": 3.17623950782433
+   "safety": 3.1766532581823985
   },
   {
    "part": "arm_yaw: RS06 turning face",
    "what": "6 x M4x12",
-   "load": "511 N across, 1152 N pull per screw",
-   "safety": 3.2737453905356046
+   "load": "511 N across, 1151 N pull per screw",
+   "safety": 3.2753013676114695
   },
   {
    "part": "knee: RS04 turning face",
    "what": "9 x M5x12",
-   "load": "779 N across, 811 N pull per screw",
-   "safety": 3.3883993010864795
+   "load": "779 N across, 809 N pull per screw",
+   "safety": 3.396146581619151
   },
   {
    "part": "hand hinge bearing 6701",
    "what": "12 x 18 x 4 mm",
    "load": "147 N",
-   "safety": 3.4070954122651904,
+   "safety": 3.3984328799869115,
    "need": 1.5
-  },
-  {
-   "part": "wrist_wall",
-   "what": "50 x 5 mm solid",
-   "load": "7 N.m across the plate, 32 MPa",
-   "safety": 3.4872337761614607
   },
   {
    "part": "thigh_hub weld",
    "what": "round, 50 mm, 2.5 mm deep",
    "load": "31 MPa",
-   "safety": 3.6031376792504397
+   "safety": 3.60558067856331
+  },
+  {
+   "part": "wrist_wall",
+   "what": "50 x 5 mm solid",
+   "load": "6 N.m across the plate, 30 MPa",
+   "safety": 3.6192539003635367
   },
   {
    "part": "arm_yaw: RS06 housing",
    "what": "4 x M3x30",
    "load": "236 N across, 686 N pull per screw",
-   "safety": 4.050810688482541
+   "safety": 4.052328166821295
   },
   {
    "part": "sh_roll: RS03 turning face",
    "what": "6 x M4x14",
-   "load": "673 N across, 777 N pull per screw",
-   "safety": 4.0529617298658644
+   "load": "673 N across, 778 N pull per screw",
+   "safety": 4.0527266998913305
   },
   {
    "part": "hip_roll: RS03 housing",
    "what": "4 x M4x16",
-   "load": "357 N across, 1098 N pull per screw",
-   "safety": 4.293530062319528
+   "load": "356 N across, 1094 N pull per screw",
+   "safety": 4.308649426144447
   },
   {
    "part": "roll_ring at the tab",
    "what": "55 x 8 mm solid",
    "load": "33 N.m across the plate, 56 MPa",
-   "safety": 4.318016353166916
-  },
-  {
-   "part": "rear_wheel: RS06 turning face",
-   "what": "6 x M4x10",
-   "load": "444 N across, 709 N pull per screw",
-   "safety": 4.433831352876375
+   "safety": 4.321127659592773
   },
   {
    "part": "sh_pitch: RS03 turning face",
    "what": "6 x M4x12",
-   "load": "678 N across, 534 N pull per screw",
-   "safety": 4.433942209399853
+   "load": "677 N across, 534 N pull per screw",
+   "safety": 4.434884482271461
+  },
+  {
+   "part": "rear_wheel: RS06 turning face",
+   "what": "6 x M4x10",
+   "load": "418 N across, 689 N pull per screw",
+   "safety": 4.557525772759165
   },
   {
    "part": "elbow: RS03 turning face",
    "what": "6 x M4x14",
    "load": "677 N across, 272 N pull per screw",
-   "safety": 4.711204593628072
+   "safety": 4.7111850060004095
   },
   {
    "part": "shoulder_tab",
    "what": "60 x 12 mm solid",
    "load": "33 N.m across the plate, 23 MPa",
-   "safety": 4.857607460120119
+   "safety": 4.8611050815289865
   },
   {
    "part": "hip_block_L + hip_front_plate",
    "what": "4 x M5x20",
-   "load": "1073 N across, 502 N pull per screw",
-   "safety": 4.889654928893175
+   "load": "1071 N across, 501 N pull per screw",
+   "safety": 4.89604702503862
   },
   {
    "part": "elbow_spacer + fore_link",
    "what": "4 x M5x30",
-   "load": "1043 N across, 441 N pull per screw",
-   "safety": 4.907945764684821
+   "load": "1043 N across, 440 N pull per screw",
+   "safety": 4.908192085749378
   },
   {
    "part": "rear_wheel: RS06 housing",
    "what": "4 x M3x25",
-   "load": "268 N across, 348 N pull per screw",
-   "safety": 5.652093528180017
+   "load": "251 N across, 343 N pull per screw",
+   "safety": 5.902661534246214
   },
   {
    "part": "knee_output_plate, in its plane",
    "what": "8 x 49 mm solid",
    "load": "120 N.m, 40 MPa",
-   "safety": 5.996643715712018
+   "safety": 5.996774169711297
   },
   {
    "part": "fore_link",
    "what": "45 x 36 mm, 2 mm wall",
    "load": "61 N.m, 17 MPa",
-   "safety": 6.339957447632237
+   "safety": 6.339940937353963
   },
   {
    "part": "hip_journal",
    "what": "15 mm pin, 8 mm bore",
    "load": "38 MPa",
-   "safety": 6.377445676869925
+   "safety": 6.3857827162973955
   },
   {
    "part": "elbow_tab",
    "what": "52 x 8 mm solid",
    "load": "9 N.m across the plate, 16 MPa",
-   "safety": 6.689433918767163
+   "safety": 6.688601934059535
   },
   {
    "part": "hand_shelf + hand_plate",
    "what": "4 x M4x8",
-   "load": "122 N across, 367 N pull per screw",
-   "safety": 6.853847347138259
+   "load": "123 N across, 367 N pull per screw",
+   "safety": 6.84487184537973
   },
   {
    "part": "sh_roll: RS03 housing",
    "what": "4 x M4x18",
    "load": "327 N across, 502 N pull per screw",
-   "safety": 6.881357975926819
+   "safety": 6.883562934167873
   },
   {
    "part": "front_plate + yoke_back",
    "what": "8 x M5x18",
    "load": "233 N across, 1043 N pull per screw",
-   "safety": 7.5284587869586455
+   "safety": 7.533482892841044
   },
   {
    "part": "shoulder_flange weld",
    "what": "round, 42 mm, 3 mm deep",
    "load": "14 MPa",
-   "safety": 7.751831494146275
+   "safety": 7.754000261936399
   },
   {
    "part": "sh_pitch: RS03 housing",
    "what": "4 x M4x20",
    "load": "334 N across, 422 N pull per screw",
-   "safety": 7.949500337223371
+   "safety": 7.95573015491366
   },
   {
    "part": "elbow_output_plate",
    "what": "50 x 7 mm solid",
    "load": "11 N.m across the plate, 28 MPa",
-   "safety": 8.632263534173761
+   "safety": 8.631665710628186
   },
   {
    "part": "yaw_plate weld",
    "what": "round, 44 mm, 2.5 mm deep",
    "load": "13 MPa",
-   "safety": 8.668251946351798
+   "safety": 8.67085027678442
   },
   {
    "part": "hip_pitch: RS04 housing",
    "what": "10 x M4x18",
-   "load": "259 N across, 373 N pull per screw",
-   "safety": 9.268988050050144
+   "load": "258 N across, 373 N pull per screw",
+   "safety": 9.268771660952625
   },
   {
    "part": "elbow: RS03 housing",
    "what": "4 x M4x18",
    "load": "334 N across, 158 N pull per screw",
-   "safety": 9.405167930556205
+   "safety": 9.405176796779505
   },
   {
    "part": "rear_hub_ring weld",
    "what": "round, 50 mm, 2 mm deep",
    "load": "11 MPa",
-   "safety": 9.68628461164675
+   "safety": 10.215441805528192
   },
   {
    "part": "knee: RS04 housing",
    "what": "10 x M4x25",
    "load": "261 N across, 240 N pull per screw",
-   "safety": 11.140001899634155
+   "safety": 11.156884515210704
   },
   {
    "part": "wrist: RS00 turning face",
    "what": "6 x M3x10",
    "load": "111 N across, 159 N pull per screw",
-   "safety": 11.87987463321007
+   "safety": 11.85047725021817
   },
   {
    "part": "shoulder_arm",
    "what": "42 x 60 mm, 3 mm wall",
    "load": "63 N.m, 8 MPa",
-   "safety": 13.400003382198074
+   "safety": 13.39981855480074
   },
   {
    "part": "upper_link",
    "what": "52 x 44 mm, 2.5 mm wall",
    "load": "49 N.m, 8 MPa",
-   "safety": 13.960760147753875
+   "safety": 13.965068098069612
   },
   {
    "part": "wrist: RS00 housing",
    "what": "4 x M3x6",
    "load": "123 N across, 110 N pull per screw",
-   "safety": 14.205335466324836
+   "safety": 14.195449004646548
   },
   {
    "part": "front_wheel: RS06 turning face",
    "what": "6 x M4x10",
-   "load": "94 N across, 218 N pull per screw",
-   "safety": 14.42386036915359
+   "load": "92 N across, 209 N pull per screw",
+   "safety": 15.01903423491566
   },
   {
    "part": "knee_ring weld",
    "what": "round, 110 mm, 2.5 mm deep",
    "load": "6 MPa",
-   "safety": 17.39907782765832
+   "safety": 17.443609406504176
   },
   {
    "part": "tray_side + fore_link",
    "what": "6 x M3x8",
    "load": "80 N across, 115 N pull per screw",
-   "safety": 18.355074337619
+   "safety": 18.3084066031765
   },
   {
    "part": "shoulder_plate_L + shoulder_yoke",
    "what": "4 x M5x12",
    "load": "262 N across, 245 N pull per screw",
-   "safety": 18.392207579436274
-  },
-  {
-   "part": "front_wheel: RS06 housing",
-   "what": "4 x M3x25",
-   "load": "80 N across, 77 N pull per screw",
-   "safety": 20.650003612872524
+   "safety": 18.403407773886546
   },
   {
    "part": "cheek_end, in its plane",
    "what": "2 x 24 mm solid",
    "load": "2 N.m, 11 MPa",
-   "safety": 21.255213655321906
+   "safety": 21.19949181822012
+  },
+  {
+   "part": "front_wheel: RS06 housing",
+   "what": "4 x M3x25",
+   "load": "77 N across, 75 N pull per screw",
+   "safety": 21.425382770381848
   },
   {
    "part": "yaw_ring weld",
    "what": "round, 80 mm, 2 mm deep",
    "load": "5 MPa",
-   "safety": 21.860190332653413
+   "safety": 21.86576991938476
   },
   {
    "part": "hinge_arm",
    "what": "16 x 21 mm solid",
    "load": "9 N.m, 10 MPa",
-   "safety": 23.390222078188714
+   "safety": 23.37634558331862
   },
   {
    "part": "rear_web_rim + rear_wheel",
    "what": "8 x M4x18",
-   "load": "100 N across, 102 N pull per screw",
-   "safety": 29.916937061622605
+   "load": "93 N across, 100 N pull per screw",
+   "safety": 31.565939818060663
   },
   {
    "part": "front_hub_ring weld",
    "what": "round, 50 mm, 2 mm deep",
    "load": "3 MPa",
-   "safety": 32.34881259075167
+   "safety": 33.66367106572907
   },
   {
    "part": "neck + yoke_front",
@@ -353,80 +353,80 @@
   {
    "part": "front_web_rim + front_wheel",
    "what": "8 x M4x18",
-   "load": "35 N across, 28 N pull per screw",
-   "safety": 90.22321557626654
+   "load": "34 N across, 27 N pull per screw",
+   "safety": 94.24414803321754
   }
  ],
  "motor_bearings": [
   [
    "hip_roll",
    "RS03",
-   201.6646883162749,
-   304.5385826576031,
-   97.71985149747854
+   200.13903788440322,
+   300.30377196108094,
+   97.66447936090988
   ],
   [
    "hip_pitch",
    "RS04",
-   324.0094791295629,
-   143.8405284005105,
-   90.72731137749408
+   319.63339480492664,
+   143.92495225138512,
+   90.78492623845672
   ],
   [
    "knee",
    "RS04",
-   346.4784074159355,
-   143.50007194493168,
-   55.31343251877748
+   341.88777088273946,
+   143.57906973529106,
+   55.28372987387968
   ],
   [
    "rear_wheel",
    "RS06",
-   410.43108577140526,
-   143.31889974300884,
-   14.284513446823444
+   382.3053239373439,
+   143.3954902757887,
+   14.301929634416764
   ],
   [
    "sh_pitch",
    "RS03",
-   112.49556291899695,
-   20.783350615237545,
-   18.132554206816394
+   111.87275675696455,
+   21.291162453277583,
+   18.137271251863467
   ],
   [
    "sh_roll",
    "RS03",
-   82.44734774439256,
-   61.40513346167895,
-   32.60670097144441
+   83.32057912653583,
+   61.42708902725741,
+   32.5832101208963
   ],
   [
    "arm_yaw",
    "RS06",
-   67.60718988318973,
-   75.83547197543996,
-   33.14515808038895
+   67.62917231672807,
+   75.86108873644734,
+   33.12275571659665
   ],
   [
    "elbow",
    "RS03",
-   110.18029032929371,
-   18.151889627897337,
-   9.117205141461886
+   110.21261791929234,
+   17.845719861914336,
+   9.11834126313353
   ],
   [
    "wrist",
    "RS00",
-   71.45303861984367,
-   6.922872238440523,
-   4.517971742188848
+   71.64325670345535,
+   6.916177846597948,
+   4.5290028053863916
   ],
   [
    "front_wheel",
    "RS06",
-   221.71649025145706,
-   22.762676525962114,
-   2.1060719112192903
+   209.8797991067749,
+   20.702458770579554,
+   2.106587164006777
   ]
  ]
 }

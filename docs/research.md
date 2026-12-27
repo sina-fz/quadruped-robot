@@ -1,6 +1,6 @@
 # Research and design notes, v0
 
-26 December 2026. Prices and product claims were read on this date.
+26 December 2026, updated on the 27th after the brackets were designed. Prices and product claims were read on the 26th.
 
 ## 1. Has anyone done this?
 
@@ -48,17 +48,17 @@ The rule "wheel diameter smaller than the closed fist" is backwards for a hand s
 | Option | For | Against |
 |---|---|---|
 | Swap wheels for hands at a rack | Simple limb | Needs the rack nearby; a load-bearing connector with power and data; it cannot transform anywhere else |
-| Hand folded inside the wheel | Best looking | A folded 95 mm wide hand needs roughly a 145 mm clear circle, so about a 175 mm wheel with nothing in the hub. The motor must move and drive the rim (estimate) |
+| Hand folded inside the wheel | Best looking | A 95 mm wide palm needs roughly a 145 mm clear circle, so about a 175 mm wheel with nothing in the hub. The motor must move and drive the rim (estimate) |
 | **Hand hinged on the wheel axle (chosen)** | Wheel stays on; no rack; wheel load goes through the wheel motor's bearing into the forearm, not through the wrist motor | The wheel stays beside the hand; the hand is only partly covered while driving; the hinge only swings the hand sideways, in the plane of the palm |
 
 In the chosen layout the hand lies in a slot in the forearm while driving, open at the front and bottom like a pocketknife handle. Rotating it 180
-degrees puts the fingertips 128 mm past the rim. The slot leaves 2 mm around the hand, and the covers stay at least 4.8 mm from other moving parts
-through the stand-up (`robot/clearance.py covers`).
+degrees puts the fingertips 133 mm past the rim. The slot leaves 3 mm around the hand, and the covers stay at least 4 mm from other moving parts
+through the stand-up (`robot/clearance.py covers`). The hinge runs between the motor and a second bearing; see [build.md](build.md).
 
 Two things to settle before building it:
 
 - **Manipulation is limited.** There is no wrist bend and no forearm roll. Upper-arm yaw covers some of that, but grasping will need testing in simulation.
-- **The RS06's own bearing carries the wheel load.** RobStride's radial load rating has to be confirmed, or an outer bearing added.
+- **The motors' own bearings carry the wheels, legs and arms.** RobStride gives no load rating. The loads we need are in [build.md](build.md#6-what-is-still-open).
 
 The parts list uses the [Aero Hand Open](https://tetheria.github.io/aero-hand-open). Its [licence guide](https://github.com/TetherIA/aero-hand-open/blob/main/LICENSE.md)
 allows bought hands inside a commercial product, but making hands or spare parts from its design files is non-commercial only.
@@ -76,32 +76,33 @@ Step 2 came from failures. Earlier versions changed pose while the front wheels 
 
 | Dimension | Value |
 |---|---|
-| On four wheels, L x W x H | 715 x 622 x 635 mm |
-| Standing, L x W x H | 586 x 795 x 1,258 mm; shoulders at 1.10 m |
+| On four wheels, L x W x H | 703 x 650 x 635 mm |
+| Standing, L x W x H | 589 x 823 x 1,259 mm; shoulders at 1.10 m |
 | Trunk, hip axis to shoulder axis | 420 mm |
 | Thigh / shank | 300 / 300 mm |
-| Upper arm / forearm | 270 / 280 mm, plus the hand reaching 218 mm past the wheel axle |
+| Upper arm / forearm | 270 / 280 mm, plus the hand reaching 223 mm past the wheel axle |
 | Wheel | 180 mm diameter, 45 mm wide |
-| Hand envelope | 198 x 95 x 53.5 mm |
-| Mass | 32.4 kg. The 17.8 kg of motors is from spec sheets; the rest is an estimate until the links are detailed |
+| Hand envelope, thumb folded across the palm | 198 x 118 x 61 mm, measured on the maker's CAD |
+| Mass | 35.8 kg: 17.8 kg of motors from spec sheets, 10.5 kg of metal calculated from the parts with weight-saving pockets, the rest estimated |
 
 One of each joint per side, so 20 motors.
 
 | Joint | Motor | Range, degrees | Stall-continuous rating, N.m | Highest torque: normal mission, N.m | Highest torque: any passing test, N.m | Average (RMS) load in the normal mission, % of rating |
 |---|---|---|---|---|---|---|
-| Hip roll | RS03 | −25 to 25 | 13 | 9.6 | 16.1 | 41 |
-| Hip pitch | RS04 | −115 to 75 | 28.5 | 41.9 | 70.4 | 45 |
-| Knee | RS04 | −150 to 5 | 28.5 | 19.1 | 65.7 | 37 |
-| Rear wheel | RS06 | continuous | 8 | 6.7 | 36.0 (its peak) | 13 |
-| Shoulder pitch | RS03 | −140 to 100 | 13 | 15.5 | 37.8 | 41 |
-| Shoulder roll | RS03 | −20 to 100 | 13 | 8.1 | 9.5 | 28 |
-| Upper-arm yaw | RS06 | −90 to 90 | 8 | 5.7 | 6.4 | 27 |
-| Elbow | RS03 | −5 to 145 | 13 | 10.8 | 25.6 | 42 |
-| Wrist hinge | RS00 | −10 to 190 | 3.6 | 0.9 | 4.2 | 10 |
+| Hip roll | RS03 | −25 to 25 | 13 | 10.6 | 12.8 | 44 |
+| Hip pitch | RS04 | −115 to 75 | 28.5 | 47.0 | 58.0 | 51 |
+| Knee | RS04 | −145 to 5 | 28.5 | 19.9 | 32.3 | 39 |
+| Rear wheel | RS06 | continuous | 8 | 6.5 | 15.4 | 14 |
+| Shoulder pitch | RS03 | −140 to 100 | 13 | 16.6 | 33.8 | 46 |
+| Shoulder roll | RS03 | −20 to 100 | 13 | 9.6 | 11.3 | 33 |
+| Upper-arm yaw | RS06 | −90 to 90 | 8 | 6.7 | 7.5 | 32 |
+| Elbow | RS03 | −5 to 115 | 13 | 11.6 | 23.3 | 48 |
+| Wrist hinge, limited to 8 N.m | RS00 | −10 to 181 | 3.6 | 0.9 | 4.1 | 9 |
 | Front wheel | RS06 | continuous | 8 | 0.9 | 1.0 | 3 |
 
-In the normal mission only hip pitch and shoulder pitch go above the stall-continuous rating, for 0.12 s at a time at most. The highest average load in any tuned
-or random test that passed was 63 % of the rating, on the rear wheels with 15 ms delay. Use the "any passing test" column when sizing links and brackets.
+In the normal mission only hip pitch and shoulder pitch go above the stall-continuous rating. Hip pitch does so for 2.5 s in a row while the robot rises,
+shoulder pitch for 0.1 s. The highest average load in any tuned or random test that passed was 65 % of the rating, at hip pitch. For links and brackets, use the
+forces in `results/loads.json`, which also cover the hardest runs and every direction.
 
 ## 6. Results
 
@@ -112,46 +113,48 @@ encoder values, because RobStride drivers run that loop inside the motor.
 
 | Test | Result |
 |---|---|
-| Normal mission | Pass. Busiest motor averages 45 % of its stall-continuous rating; motors average 69 W together, peak 332 W |
+| Normal mission | Pass. Busiest motor averages 51 % of its stall-continuous rating; motors average 83 W together, peak 397 W |
 | +20 % unknown mass; 1 kg per hand; friction 0.5 and 0.35 | Pass |
 | Shoves of 20 and 30 N.s, and 20 N.s from the front | Pass |
-| IMU tilted 1 degree either way; sensor noise with 8 and 15 ms delay | Pass |
+| IMU tilted 1 degree either way; sensor noise with 8 ms delay | Pass |
 | All together: +20 % mass, friction 0.5, noise, 8 ms, 1 degree | Pass |
-| 2 kg per hand | **Fail**, narrowly: drifts 0.32 m, limit 0.30 m |
+| 2 kg per hand | **Fail**, narrowly: drifts 0.305 m, limit 0.30 m |
+| Sensor noise with 15 ms delay | **Fail**: it does not fall, but the wheel motors shake at their limit 3.5 % of the time (limit 1 %) |
 | 20 random combinations the controller was never tuned on | Pass, 20 of 20 |
 
-The controller was tuned while watching the first 14 cases, all with one noise seed, so 13 of 14 alone would flatter it. The 20 random cases
+The controller was tuned while watching the first 14 cases, all with one noise seed, so 12 of 14 alone would flatter it. The 20 random cases
 (`robot/holdout.py`) were written afterwards and run once, each with its own seed. They mix up to 6.5 kg extra mass, up to 1 kg per hand,
 friction 0.4 to 0.9, shoves of 10 to 30 N.s, 1 degree of IMU error and 2 to 12 ms delay. That is the same range as the tuned cases, not beyond it.
 
-Breaking points: shove from front or back between 40 and 50 N.s; **shove from the side between 5 and 8 N.s**; delay between 15 and 20 ms; payload between 1 and 2 kg per hand. Extra body mass up to 14 kg still passed.
+Breaking points: shove from front or back between 40 and 50 N.s; **shove from the side between 5 and 8 N.s**; payload between 1 and 2 kg per hand. Extra body mass up to 14 kg still passed.
+Delay with sensor noise passes up to 13 ms, 14 ms is borderline and 15 ms fails; it falls somewhere between 20 and 30 ms. An earlier, 3 kg lighter version passed at 15 ms.
 
-Covers are looks only by default (`cover_wall = 0` in `params.py`). With 1.5 mm walls they add about 1.5 kg; the same 13 of 14 and 20 of 20 pass, and the
-busiest motor in any case averages 74 % of its rating.
+Covers are looks only by default (`cover_wall = 0` in `params.py`). With 1.5 mm walls they add about 1.5 kg. The lighter first version passed the same cases
+with and without them; that has not been repeated since the brackets were added.
 
-Size: at 0.8 scale the hand hits the thigh in every crouch tried. At 1.0 and 1.2 a workable crouch exists within the motor ratings, but the best 1.2 pose
+Size (measured on the lighter first version): at 0.8 scale the hand hits the thigh in every crouch tried. At 1.0 and 1.2 a workable crouch exists within the motor ratings, but the best 1.2 pose
 already uses 89 % with the mass held constant, and a real 1.2 robot would be heavier. The current size is the smallest of the three that works.
 
-The tightest static load is the hip in the balanced crouch, at 89 % of its stall rating, so the robot should not rest there. The sweep found
-crouches at 76 to 79 %. Retuning to one of them is an easy improvement for v1.
+The tightest static load is the hip in the balanced crouch, at **102 % of its stall rating**. The robot only passes through that pose, but it must not rest there.
+The sweep found crouches at 87 %. Changing to one of them is an easy improvement for v1.
 
 ### Battery
 
-The tests above have no power limit. Without one, a 40 N.s shove draws up to 3.4 kW for an instant and the 15 ms delay case 2.4 kW, while the
-listed 48 V, 40 A pack gives about 1.9 kW. `robot/supply.py` therefore repeats the hardest passing cases with every motor cut back together at
-1.9 kW and again at 1.4 kW (a 30 A pack). All of them still pass. It does not model voltage sag or a battery protection circuit switching off,
+The tests above have no power limit. Without one, a 40 N.s shove draws more than 3 kW for an instant and the 15 ms delay case 2.5 kW, while the
+listed 48 V, 40 A pack gives about 1.9 kW. `robot/supply.py` therefore repeats the hardest cases with every motor cut back together at
+1.9 kW and again at 1.4 kW (a 30 A pack). All the shoves still pass, and the 15 ms delay case fails as it does without the limit. It does not model voltage sag or a battery protection circuit switching off,
 so the motor drivers need a current limit set below the pack's trip point.
 
 ## 7. What is not proven
 
 - No RL policy exists. A classical balance controller did all of this on a flat floor. RL is for rough ground, stepping, stairs and recovering from falls.
 - Not simulated: battery voltage sag, gear backlash, bending links, motor temperature, cables, uneven floor, turning or driving while upright, and gripping anything.
-- No stress analysis has been done on this design. The links are envelopes that show where material may go, not parts to machine.
+- Brackets, screws and bearings are designed and pass hand calculations, but no stress analysis (FEA) has been done. [build.md](build.md) lists what is open.
 - The controller reads joint angles and the IMU, but the simulated versions are cleaner than real ones.
 
 ## 8. Next steps
 
 1. **Buy one rear leg first:** two RS04, one RS03, one RS06 and a USB-CAN adapter, about $1,025. Measure stall torque, heat and delay. This checks the assumptions the whole design rests on.
-2. Detail the links in SolidWorks from `cad/step`, then run stress analysis with loads taken from the simulation.
+2. Ask RobStride for the bearing ratings. Then check the parts of that leg in SolidWorks with a stress analysis, using the loads in `results/loads.json`.
 3. Train RL on a cloud NVIDIA GPU. The laptop has integrated graphics only. X2-N trained in Isaac Gym on one RTX 4090.
 4. Prototype the wrist: one forearm with a wheel, a hinge and a hand.
