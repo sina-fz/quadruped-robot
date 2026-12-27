@@ -9,9 +9,9 @@
   },
   {
    "part": "hand_plate + hand",
-   "what": "4 x M3x8",
+   "what": "4 x M3x10",
    "load": "128 N across, 355 N pull per screw",
-   "safety": 2.2496670439853044
+   "safety": 2.3890269493649248
   },
   {
    "part": "knee_output_plate",
@@ -191,8 +191,8 @@
   {
    "part": "hand_shelf + hand_plate",
    "what": "4 x M4x8",
-   "load": "119 N across, 361 N pull per screw",
-   "safety": 6.963339210747914
+   "load": "122 N across, 367 N pull per screw",
+   "safety": 6.853847347138259
   },
   {
    "part": "sh_roll: RS03 housing",

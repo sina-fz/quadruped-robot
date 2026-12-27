@@ -244,7 +244,7 @@ def metalwork(p):
         if q.name in INSIDE or q.wall:                      # heads inside a tube cannot be seen
             continue
         k = int(np.abs(s.head).argmax())
-        at = s.at.copy(); at[k] += s.head[k] * (s.seat + .28 * s.thread)
+        at = s.at.copy(); at[k] += s.head[k] * (s.seat + (-.2 if s.cone else .28) * s.thread)
         S[s.body].append(washer("xyz"[k], at, .85 * s.thread, .35 * s.thread, .28 * s.thread, bevel=.0003, k=12))
     return {b: ([Cover("metalwork", "alu", *merge(*M[b]))] if M[b] else []) + ([Cover("screws", "dark", *merge(*S[b]))] if S[b] else []) for b in B}
 

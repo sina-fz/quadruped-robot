@@ -11,7 +11,7 @@ are in the way of later steps too. The cables between them are not part of this.
 import sys
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
-from params import Params, MOUNTS, PRESSED, SECOND_BEARING, STRAPPED, piece_of
+from params import Params, Part, MOUNTS, PRESSED, SECOND_BEARING, STRAPPED, piece_of
 from screws import HEAD, around, motor_screws, parts_of, plate_screws, right
 from shapes import inside, reach, shift
 
@@ -111,6 +111,10 @@ class Shop:
 
     def fasten(self, k):
         self.join(*self.ends[k])
+        for s in self.screws.get(k, []):                      # from now on the head is in the way of others
+            if not s.cone:
+                at = s.at + self.at[s.body] + s.head * (s.seat + .5 * s.thread)
+                self.parts[self.ends[k][0]].append(Part(f"screw of {k}", "cyl", (1.7 * s.thread, s.thread), tuple(at), 0, "xyz"[int(np.abs(s.head).argmax())], "screw"))
         if k.endswith(" back"):
             self.join(*self.ends["plug " + k.split()[0]])
 
@@ -156,7 +160,7 @@ class Shop:
         for k in present:
             for q in self.parts[k]:
                 h = inside(q, P, -.0001)
-                if h.any() and k != own:
+                if h.any() and (k != own or q.kind == "screw"):
                     other.add(q.name)
                 elif h.any():
                     drill = max(drill, 1000 * float(np.ptp((P[h] - base) @ s.head)) + 1)

@@ -253,7 +253,7 @@ SCREWED = {
     ("shell_back_L", "spine_side_L"): Fix(4, .003), ("shell_front_L", "hatch_lip_L"): Fix(4, .003, at=tuple((.100 + .070 * i, -.0205) for i in range(4)), nut=True),
     ("knee_spacer", "shank_link"): Fix(4, .005), ("elbow_spacer", "fore_link"): Fix(4, .005),
     ("tray_side", "fore_link"): Fix(6, .003, nut=True), ("hand_plate", "hand"): Fix(4, .003, .038, sunk=True),
-    ("hand_shelf", "hand_plate"): Fix(4, .004, at=((-.037, -.074), (-.037, -.038), (-.0145, -.074), (-.0145, -.038))),
+    ("hand_shelf", "hand_plate"): Fix(4, .004, at=((-.037, -.074), (-.037, -.0395), (-.0145, -.074), (-.0145, -.0395))),
     ("rear_web_rim", "rear_wheel"): Fix(8, .004), ("front_web_rim", "front_wheel"): Fix(8, .004),
 }
 PRESSED = (("hip_boss_L", "hip_bearing_L"), ("hip_boss_R", "hip_bearing_R"), ("cheek_boss", "hinge_bearing"))
@@ -314,7 +314,7 @@ def bodies(p: Params):
         # Printed shell in two halves, because a closed one would not go over the shoulders. fill 1.6 stands for its ribs.
         *shell("back", 0.074, -0.014, 0.0735, ys), *shell("front", -0.0545, -0.054, -0.015, ys + 0.002),
         Part("battery_13s", "box", (0.172, 0.100, 0.078), (p.battery_x, 0, 0.01), 2.90, kind="electronics", collide=False),
-        Part("compute_power_can", "box", (0.13, 0.100, 0.075), (tl - 0.140, 0, 0.01), 0.90, kind="electronics", collide=False),
+        Part("compute_power_can", "box", (0.123, 0.100, 0.075), (tl - 0.1435, 0, 0.01), 0.90, kind="electronics", collide=False),
         Part("wiring", "box", (tl * 0.65, 0.10, 0.014), (tl / 2, 0, 0.0635), 0.80, kind="electronics", collide=False),
         # The head is a box that is open at the front until the visor goes on. Its four screws go in through that opening.
         metal("neck", "cyl", (0.050, 0.004), (tl + 0.058, 0, 0.013), "x", bore=0.018, collide=False),

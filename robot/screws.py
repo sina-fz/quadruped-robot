@@ -1,6 +1,6 @@
 """Where every screw is, and how long. The checks, the picture, the CAD and the parts list all use this one list."""
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 import numpy as np
 from params import Params, bodies, on_motor, piece_of, MOUNTS, MOTOR_FACES, SCREWED
 from shapes import inside, reach
@@ -22,10 +22,10 @@ class Screw:
     head: np.ndarray    # unit vector towards the screw head
     sunk: bool = False
     nut: bool = False
-    seat: float = 0.0   # m, from `at` to the underside of the head
+    cone: bool = False  # flat countersunk head, level with the surface (sunk in a thin plate); its length includes the head
+    seat: float = 0.0   # m, from `at` to the underside of the head; for a flat head, to the surface
     length: float = 0.0
     grip: float = 0.0   # m of thread in use
-    key: str = field(default="", repr=False)
 
 
 def parts_of(p):
@@ -62,8 +62,10 @@ def _finish(s, B, deep=None, skip=0.0):
     """Head seat, a length you can buy, and the grip that gives."""
     mates = lambda n: [q for q in B if piece_of(q.name) == piece_of(n)]
     s.seat = solid_run(mates(s.through), s.at, s.head, .8 * s.thread)
-    if s.sunk:
-        s.seat = max(s.seat - (.55 if s.seat < .0045 else 1.0) * s.thread, .0003)        # countersunk in a thin plate, counterbored in a thick one
+    if s.sunk and s.seat < .0045:
+        s.cone = True
+    elif s.sunk:
+        s.seat -= s.thread                                              # a round pocket as deep as the head is high
     if deep is None:
         deep = 2.5 * s.thread if s.nut else min(solid_run(mates(s.into), s.at, -s.head, .8 * s.thread), 3 * s.thread) if s.into != "hand" else .006
     fits = [l for l in LENGTHS if l <= s.seat + skip + deep + 1e-6]
@@ -97,7 +99,7 @@ def motor_screws(p=None):
 
 def _mirror(s):
     m = np.array([1, -1, 1])
-    return Screw(s.joint, s.end, s.body, right(s.through), right(s.into), s.thread, s.at * m, s.head * m, s.sunk, s.nut, s.seat, s.length, s.grip)
+    return Screw(s.joint, s.end, s.body, right(s.through), right(s.into), s.thread, s.at * m, s.head * m, s.sunk, s.nut, s.cone, s.seat, s.length, s.grip)
 
 
 def plate_screws(p=None):
@@ -136,4 +138,4 @@ if __name__ == "__main__":
     for s in motor_screws() + plate_screws():
         seen.setdefault((s.joint, s.end, s.thread, s.length, round(s.seat, 5), round(s.grip, 5)), []).append(s)
     for (j, end, t, l, seat, g), v in seen.items():
-        print(f"{j:34s}{end:5s}{len(v):3d} x M{t * 1000:.0f}x{l * 1000:<3.0f} head {seat * 1000:5.1f} mm from the joint, {g * 1000:4.1f} mm of thread in use ({g / t:.1f} x diameter)")
+        print(f"{j:34s}{end:5s}{len(v):3d} x M{t * 1000:.0f}x{l * 1000:<3.0f}{'flat head, ' if v[0].cone else ''} head {seat * 1000:5.1f} mm from the joint, {g * 1000:4.1f} mm of thread in use ({g / t:.1f} x diameter)")
