@@ -10,7 +10,7 @@ from dataclasses import dataclass
 import numpy as np
 from scipy.interpolate import PchipInterpolator
 from params import Params
-from screws import motor_screws, parts_of, plate_screws, reach
+from screws import motor_screws, parts_of, plate_screws
 
 DENSITY = 1150.0      # kg/m^3, printed nylon with carbon fibre
 MATERIALS = {         # name: (rgba, extra attributes)
@@ -227,7 +227,8 @@ def brick(size, pos):
 
 
 # ---- the robot ----------------------------------------------------------------------------------------------------
-INSIDE = ("front_plate", "shell", "neck", "shoulder_yoke", "rear_web", "rear_web_rim", "front_web", "front_web_rim")      # covered from every side
+INSIDE = ("front_plate", "neck", "head_back", "shoulder_yoke", "yoke_back", "yoke_front", "rear_web", "rear_web_rim", "front_web", "front_web_rim",
+          *(f"shell_{h}_{x}" for h in ("back", "front") for x in ("plate", "L", "R")))      # covered from every side
 
 
 def metalwork(p):
@@ -243,7 +244,7 @@ def metalwork(p):
         if q.name in INSIDE or q.wall:                      # heads inside a tube cannot be seen
             continue
         k = int(np.abs(s.head).argmax())
-        at = s.at.copy(); at[k] = q.pos[k] + s.head[k] * (reach(q)[k] + .28 * s.thread)
+        at = s.at.copy(); at[k] += s.head[k] * (s.seat + .28 * s.thread)
         S[s.body].append(washer("xyz"[k], at, .85 * s.thread, .35 * s.thread, .28 * s.thread, bevel=.0003, k=12))
     return {b: ([Cover("metalwork", "alu", *merge(*M[b]))] if M[b] else []) + ([Cover("screws", "dark", *merge(*S[b]))] if S[b] else []) for b in B}
 
@@ -298,20 +299,30 @@ def covers(p=Params()):
     """body name -> covers in that body's own frame (left side)."""
     a, tl = p.act, p.trunk
     out = {}
-    mot = lambda name, act, c, axis, grow=0.0005: Cover(name, "dark", *merge(
-        drum(axis, c, act.dia / 2 + grow, act.length / 2),
-        lathe(axis, c, [(act.dia / 2 * .3, -act.length / 2 + .002)] + [(act.dia / 2 + .0012, h) for h in (-.004, .004)] + [(act.dia / 2 * .3, act.length / 2 - .002)])))
+    B = {q.name: q for v in parts_of(p)[0].values() for q in v}
+
+    def mot(name, part):
+        """A motor as it really is: a wide body with a trim ring, and a narrower cover on the rear."""
+        q, k = B[part], "xyz".index(B[part].axis)
+        cap, long, end = q.cap or (q.size[0], 0.0, 1)
+        half, body = q.size[1] / 2, q.size[1] - long
+        at = lambda d: [x + (d if i == k else 0) for i, x in enumerate(q.pos)]
+        shapes = [drum(q.axis, at(-end * long / 2), q.size[0] / 2 + .0005, body / 2),
+                  lathe(q.axis, at(-end * long / 2), [(q.size[0] * .15, -body / 2 + .002)] + [(q.size[0] / 2 + .0007, h) for h in (-.004, .004)] + [(q.size[0] * .15, body / 2 - .002)])]
+        if q.cap:
+            shapes.append(drum(q.axis, at(end * (half - long / 2 - .001)), cap / 2 + .0002, long / 2 + .001, bevel=.002))
+        return Cover(name, "dark", *merge(*shapes))
 
     # Body. When the robot stands, +x is up and -z is the chest.
     out["trunk"] = [
         Cover("torso", "white", *loft("x", [(.066, 0, .010, .066, .056), (.11, 0, .010, .070, .061), (tl * .45, 0, .008, .073, .064), (tl * .70, 0, .005, .0755, .067),
-                                            (tl - .078, 0, .003, .080, .067), (tl - .055, 0, .003, .097, .067), (tl + .015, 0, .003, .0985, .064), (tl + .058, 0, .008, .075, .050)],
-                                      caps=(.006, .026), n=3.4, k=60, rings=40)),
+                                            (tl - .078, 0, .003, .080, .067), (tl - .055, 0, .003, .097, .067), (tl + .015, 0, .003, .0985, .064), (tl + .050, 0, .005, .0850, .063), (tl + .071, 0, .006, .0720, .059)],
+                                      caps=(.006, .011), n=3.4, k=60, rings=40)),
         Cover("chest", "visor", *loft("x", [(.090, 0, -.050, .040, .0085), (tl * .6, 0, -.055, .046, .0105), (tl - .03, 0, -.057, .060, .0100)], caps=(.012, .012), n=3.5, rings=14)),
         Cover("chest_light", "glow", *loft("y", [(-.030, tl - .062, -.0668, .0024, .0014), (.030, tl - .062, -.0668, .0024, .0014)], caps=(.002, .002), rings=4)),
         Cover("spine", "dark", *loft("x", [(.080, 0, .068, .020, .006), (tl * .6, 0, .0695, .026, .006), (tl - .02, 0, .0665, .030, .006)], caps=(.010, .010), rings=12)),
         Cover("tail", "white", *loft("x", [(-.120, 0, .066, .060, .0080), (-.0635, 0, .066, .062, .0080)], caps=(.010, .004), n=3.5, rings=6), 1.0),
-        Cover("pelvis", "white", *loft("x", [(-.1325, 0, .004, .1120, .0635), (-.068, 0, .004, .1150, .0645)], caps=(.018, .006), n=3.6, k=60, rings=12), 1.0),
+        Cover("pelvis", "white", *loft("x", [(-.1325, 0, .004, .1165, .0640), (-.068, 0, .004, .1165, .0645)], caps=(.014, .006), n=6, k=60, rings=12), 1.0),
         Cover("tail_light", "accent", *loft("y", [(-.045, -.1322, .004, .0018, .0035), (.045, -.1322, .004, .0018, .0035)], caps=(.003, .003), rings=4)),
         Cover("neck", "dark", *drum("x", (tl + .062, 0, .013), .034, .020)),
     ]
@@ -322,36 +333,33 @@ def covers(p=Params()):
     out["trunk"].append(Cover("eyes", "glow", *merge(*[(eye(ph, y), fe) for ph in (0, 90) for y in (-.019, .019)])))
 
     # Leg. Everything is outboard of the thigh plate so the upright leg clears the hip motor.
-    yh = p.y_leg - .055
-    out["hip"] = [mot("hip_motor", a["hip_pitch"], (0, yh, 0), "y")]
+    out["hip"] = [mot("hip_motor", "hip_pitch_motor")]
     T = p.thigh
     out["thigh"] = [
         Cover("thigh_cover", "white", *loft("z", [(-T - .042, -.004, .0470, .033, .0150), (-T, -.006, .0470, .0430, .0160), (-T + .075, -.006, .0440, .0400, .0190), (-T * .5, -.004, .0405, .0450, .0235),
                                                   (-.090, 0, .0430, .0540, .0205), (-.066, 0, .0472, .0575, .0163), (0, 0, .0475, .0600, .0160), (.058, 0, .0475, .0470, .0145)], caps=(.016, .016), n=2.8, k=52, rings=34), 1.0),
         Cover("hip_cap", "dark", *drum("y", (0, .0635, 0), .030, .0022, bevel=.0018)), Cover("hip_ring", "accent", *drum("y", (0, .0628, 0), .034, .0018, bevel=.0012)),
         Cover("knee_cap", "dark", *drum("y", (-.004, .0630, -T), .026, .0022, bevel=.0018)),
-        mot("knee_motor_v", a["knee"], (0, 0, -T), "y")]
+        mot("knee_motor_v", "knee_motor")]
     S = p.shank
-    ym = .018 + a["rear_wheel"].length / 2
     out["shank"] = [
         Cover("shank_cover", "white", *loft("z", [(-S - .030, 0, -.004, .026, .0200), (-S + .055, 0, -.005, .0275, .0200), (-S * .5, -.004, -.008, .0360, .0250), (-.110, -.004, -.0085, .0400, .0310),
                                                   (-.0635, 0, -.0070, .0380, .0310)], caps=(.018, .008), n=2.8, rings=26), 1.0),
-        mot("hub_motor_v", a["rear_wheel"], (0, ym, -S), "y", 0)]
+        mot("hub_motor_v", "rear_hub_motor")]
     out["rwheel"] = _wheel(p, +1)
 
     # Arm
     ys = p.y_arm - .154
-    B = {q.name: q for q in sum((v for v in parts_of(p)[0].values()), [])}
     face = B["arm_plate"].pos[0] - B["arm_plate"].size[0] / 2        # the turning plate starts here, so the fixed cap stops just before it
     out["shoulder"] = [
         Cover("shoulder_cap", "white", *lathe("x", (0, ys, 0), [(.010, -.0385), (.040, -.0375), (.051, -.032), (.0560, -.022), (.0575, -.006), (.0575, .006), (.0570, face - .006), (.0550, face - .003), (.0200, face - .0028)]), 1.0)]
     zy = B["arm_yaw_motor"].pos[2]
-    out["shroll"] = [mot("yaw_motor_v", a["arm_yaw"], (0, 0, zy), "z"),
+    out["shroll"] = [mot("yaw_motor_v", "arm_yaw_motor"),
                      Cover("shoulder_dot", "accent", *drum("x", (face + .0085, 0, .004), .0225, .0012, bevel=.0008))]
     U = p.upper
     out["upper"] = [
         Cover("upper_cover", "white", *loft("z", [(-U + .0575, 0, 0, .0370, .0275), (-U + .090, 0, 0, .0355, .0290), (-.140, 0, 0, .0400, .0360), (zy - a["arm_yaw"].length / 2 - .0015, 0, 0, .0420, .0400)], caps=(.005, .008), n=2.7, rings=18), 1.0),
-        mot("elbow_motor_v", a["elbow"], (0, 0, -U), "y")]
+        mot("elbow_motor_v", "elbow_motor")]
 
     # Forearm: a pocketknife handle. The hand lies in the slot beside the arm and swings out through the open front edge.
     F = p.fore
