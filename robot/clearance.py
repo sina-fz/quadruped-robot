@@ -1,35 +1,39 @@
-"""Clearance between simplified part envelopes through the full stand-up, including pairs the physics model ignores.
+"""Do moving parts keep clear of each other?
 
-Moving assemblies need 3 mm; parts on the same body may touch but not overlap. Pairs in MATED are skipped here."""
+run():        every pair of parts on different bodies through the full stand-up. 3 mm, or 1.5 mm between neighbours on one joint.
+run_ranges(): every joint through its whole range, one at a time, against the parts around it. This is what makes the joint limits real.
+run_covers(): the same for the covers in skin.py.
+Parts bolted together on one body are checked by connected.py instead."""
 import math, sys
+from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 import mujoco
+from params import JOINT_RANGE, MOUNTS, SECOND_BEARING
 from planner import Planner
 
-# Pairs that are physically bolted or bearing-mounted to each other, so contact is intended.
-MATED = [("hip_roll_motor", "hip_bracket"), ("hip_bracket", "hip_pitch_motor"), ("hip_pitch_motor", "thigh_link"),
-         ("knee_motor", "shank_link"), ("knee_motor", "knee_output_plate"), ("elbow_motor", "elbow_output_plate"), ("knee_motor", "thigh_link"), ("rear_hub_motor", "rear_wheel"),
-         ("shank_link", "rear_wheel"), ("sh_pitch_motor", "shoulder_bracket"), ("shoulder_bracket", "sh_roll_motor"),
-         ("sh_roll_motor", "arm_yaw_motor"), ("arm_yaw_motor", "upper_link"), ("elbow_motor", "fore_link"),
-         ("elbow_motor", "upper_link"), ("wrist_motor", "hand_adapter"), ("front_hub_motor", "front_wheel"),
-         ("wrist_motor", "front_hub_motor"), ("fore_link", "wrist_motor"), ("wrist_motor", "front_wheel"), ("hand_adapter", "hand")]
-# Parts that sit inside a hollow part, or share a sleeve. cad/build_cad.py checks these on the real solids.
-MATED += [("shell", x) for x in ("spine_frame", "battery_13s", "compute_power_can", "wiring")] + \
-         [("spine_frame", x) for x in ("battery_13s", "compute_power_can")] + \
-         [("wrist_housing", x) for x in ("wrist_motor", "front_hub_motor", "fore_link", "hand_adapter", "front_wheel")]
-MATED = {frozenset(x) for x in MATED}
+# Contact that is meant: a motor and what it turns, a pin and its bearing, and a wheel that spins around its own motor.
+MATED = {frozenset(x) for x in
+         [(m.motor.removesuffix("_L"), m.turns) for m in MOUNTS.values()] + [(a, b.removesuffix("_L")) for a, b in SECOND_BEARING.values()] +
+         [("hip_journal", "hip_front_plate"), ("hip_journal", "hip_boss"), ("hinge_pin", "cheek_boss"), ("hinge_pin", "cheek_end")] +     # around the bearings
+         [("hinge_disc", "wrist_housing"), ("hip_roll_motor", "hip_lug")] +       # turns inside the sleeve; and beside a housing that is 2.5 mm lower than its turning face
+         [(f"{w}_{a}", f"{w}_{b}") for w in ("rear", "front") for a in ("hub_motor", "hub_ring") for b in ("wheel", "web", "web_rim")]}
 
 
-def run(P=None, n=13, need=0.003, verbose=True):
+def _pairs(P):
+    m = P.m
+    geoms = [g for g in range(m.ngeom) if m.geom_bodyid[g]]
+    names = {g: m.geom(g).name for g in geoms}
+    part = lambda g: names[g].split(":")[1].removesuffix(".cap").removesuffix("_L").removesuffix("_R")
+    body = lambda g: m.geom_bodyid[g]
+    side = lambda g: "R" if ("_R" in names[g]) else ("L" if "_L" in names[g] else "")
+    return names, [(a, b) for i, a in enumerate(geoms) for b in geoms[i + 1:] if side(a) != "R" and body(a) != body(b)
+                   and not (frozenset((part(a), part(b))) in MATED and side(a) in ("", side(b)))]
+
+
+def run(P=None, n=13, need=0.003, need_joint=0.0015, verbose=True):
     P = P or Planner()
     m, d = P.m, P.d
-    geoms = [g for g in range(m.ngeom) if m.geom(g).name != "floor"]
-    names = {g: m.geom(g).name for g in geoms}
-    part = lambda g: names[g].split(":")[1].removesuffix("_L").removesuffix("_R")
-    side = lambda g: "R" if ("_R" in names[g]) else ("L" if "_L" in names[g] else "")
-    pairs = [(a, b) for i, a in enumerate(geoms) for b in geoms[i + 1:]
-             if side(a) != "R"
-             and not (frozenset((part(a), part(b))) in MATED and side(a) in ("", side(b)) or part(a) == part(b) == "")]
+    names, pairs = _pairs(P)
     worst = {}
     poses = [("gather", s, *P.gather(s)) for s in np.linspace(0, 1, n)] + [("rise", s, *P.rise(s)) for s in np.linspace(0, 1, n)]
     pitch, q = P.rise(1.0)
@@ -39,24 +43,56 @@ def run(P=None, n=13, need=0.003, verbose=True):
         P.set_pose(pi, q)
         for a, b in pairs:
             dist = mujoco.mj_geomDistance(m, d, a, b, 0.05, ft)
-            k = (names[a], names[b])
-            if dist < worst.get(k, (9,))[0]:
-                worst[k] = (dist, ph, round(float(s), 2))
-    body = lambda n: n.split(":")[0]
-    bad = sorted((v, k) for k, v in worst.items() if v[0] < (-2e-4 if body(k[0]) == body(k[1]) else need))
+            if dist < worst.get((a, b), (9,))[0]:
+                worst[a, b] = (dist, ph, round(float(s), 2))
+    near = lambda a, b: m.geom_bodyid[a] in (m.body_parentid[m.geom_bodyid[b]],) or m.geom_bodyid[b] == m.body_parentid[m.geom_bodyid[a]]
+    bad = sorted((v, names[k[0]], names[k[1]]) for k, v in worst.items() if v[0] < (need_joint if near(*k) else need) - 1e-6)
     if verbose:
-        print(f"{len(pairs)} pairs x {len(poses)} poses, {len(bad)} below {need * 1000:.0f} mm clearance")
-        for v, k in bad:
-            print(f"  {v[0] * 1000:7.1f} mm  {k[0]}  <->  {k[1]}  at {v[1]} {v[2]}")
+        v, k = min((v, k) for k, v in worst.items() if not near(*k))
+        print(f"stand-up: {len(pairs)} pairs x {len(poses)} poses, {len(bad)} too close. Tightest: {v[0] * 1000:.1f} mm, {names[k[0]]} <-> {names[k[1]]} at {v[1]} {v[2]}")
+        for v, a, b in bad:
+            print(f"  {v[0] * 1000:7.1f} mm  {a}  <->  {b}  at {v[1]} {v[2]}")
+    return bad
+
+
+def run_ranges(P=None, step=5.0, need=0.0015, verbose=True):
+    """Each joint alone through its whole range, from three starting shapes. Only parts within two joints of it count:
+    an arm can always reach the robot's own body, and the software has to avoid that."""
+    P = P or Planner()
+    m, d = P.m, P.d
+    names, pairs = _pairs(P)
+    dad = m.body_parentid
+    up = P.rise(1.0)
+    starts = {"straight": (0.0, {}), "driving": P.gather(0), "standing": up}
+    ft, bad = np.zeros(6), []
+    for j, (lo, hi) in JOINT_RANGE.items():
+        jb = m.joint(j + "_L").bodyid[0]
+        below = {b for b in range(m.nbody) if b == jb or dad[b] == jb}                                  # what this joint moves
+        above = {dad[jb], dad[dad[jb]]} - {0}
+        mine = [(a, b) for a, b in pairs if {m.geom_bodyid[a], m.geom_bodyid[b]} & below and {m.geom_bodyid[a], m.geom_bodyid[b]} & above]
+        worst = {}
+        for st, (pitch, q) in starts.items():
+            for ang in np.arange(lo, hi + 0.1, step):
+                P.set_pose(pitch, {**{k: 0.0 for k in JOINT_RANGE}, **q, j: math.radians(ang)})
+                for a, b in mine:
+                    r = mujoco.mj_geomDistance(m, d, a, b, 0.02, ft)
+                    if r < need - 1e-6:
+                        w = worst.setdefault((names[a], names[b]), [r, ang, ang, st])
+                        w[:3] = min(w[0], r), min(w[1], ang), max(w[2], ang)
+        bad += [(j, *k, *v) for k, v in worst.items()]
+        if verbose:
+            print(f"  {j:10s} {lo:5.0f} .. {hi:4.0f} deg, {len(mine):4d} pairs: {'clear' if not worst else ''}")
+            for k, v in sorted(worst.items(), key=lambda x: x[1][0]):
+                print(f"      {v[0] * 1000:6.1f} mm  {k[0]}  <->  {k[1]}  between {v[1]:.0f} and {v[2]:.0f} deg ({v[3]})")
+    print(f"joint ranges: {len(bad)} pairs too close")
     return bad
 
 
 # ---- the covers in skin.py ---------------------------------------------------------------------------------------
 # Pairs that are bolted together or turn on the same shaft.
-COVER_MATED = [("hub_motor", "tyre"), ("hub_motor", "hub"), ("hub_motor", "rear_wheel"), ("hub_motor", "front_wheel"), ("wrist_motor", "tyre"),
-               ("knee_motor", "knee_plate"), ("knee_motor", "shank_link"), ("knee_motor", "knee_output_plate"), ("elbow_motor", "fore_link"),
-               ("elbow_motor", "elbow_output_plate"), ("hip_roll_motor", "hip_block"), ("hip_motor", "thigh_link"), ("wrist_block", "hand_adapter"),
-               ("wrist_block", "hand_mount"), ("wrist_housing", "hand_mount"), ("wrist_motor", "hand_mount"), ("yaw_motor", "upper_link"), ("shoulder_cap", "yaw_motor")]
+COVER_MATED = [("hub_motor", "tyre"), ("hub_motor", "hub"), ("hub_motor", "rear_w"), ("hub_motor", "front_w"), ("hub_ring", "tyre"),
+               ("knee_motor", "knee_output_plate"), ("elbow_motor", "elbow_output_plate"), ("hip_motor", "thigh_link"), ("hip_roll_motor", "hip_"),
+               ("yaw_motor", "yaw_plate"), ("shoulder_cap", "yaw_motor")]
 
 
 def _pieces(cover):
@@ -71,6 +107,10 @@ def _pieces(cover):
                 idx = list(range(j, min(j + g, k - 1) + 1))
                 yield ring[a:b + 1][:, idx + [2 * k - 1 - i for i in idx]].reshape(-1, 3)
         return
+    if cover.name == "screws":
+        from skin import washer
+        yield from v.reshape(-1, len(washer("x", (0, 0, 0), 1, .5, 1, k=12)[0]), 3)
+        return
     if np.ptp(v, axis=0).max() < .09:
         yield v
         return
@@ -82,8 +122,9 @@ def _pieces(cover):
         yield v[(v[:, ax] >= a - 1e-5) & (v[:, ax] <= b + 1e-5)]
 
 
-def run_covers(n=17, need=0.003, need_joint=0.001, verbose=True):
-    """Clearance of every cover to every part on another body. need: parts that pass each other; need_joint: neighbours on a joint."""
+def _some_covers(job):
+    """One share of the poses, so that several processes can work at the same time."""
+    n, share, of = job
     from mjcf import build_xml
     from skin import covers
     P = Planner()
@@ -91,7 +132,7 @@ def run_covers(n=17, need=0.003, need_joint=0.001, verbose=True):
     for body, cs in C.items():
         sx = "" if body == "trunk" else "_L"                          # the right side is the mirror image
         for c in cs:
-            if c.name in ("palm", "fingers", "fingertips", "knuckles", "eyes"):       # inside the hand box or flush with the head
+            if c.name in ("palm", "fingers", "fingertips", "knuckles", "eyes", "metalwork"):       # inside the hand box, flush with the head, or checked by run()
                 continue
             for i, q in enumerate(_pieces(c)):
                 name = f"{body}{sx}:{c.name}#{i}"
@@ -111,22 +152,39 @@ def run_covers(n=17, need=0.003, need_joint=0.001, verbose=True):
     pi, q = P.rise(1.0)
     S = np.linspace(0, 1, n)
     poses = [("gather", s, *P.gather(s)) for s in S] + [("rise", s, *P.rise(s)) for s in S] + [("hand_out", s, pi, {**q, "wrist": math.pi * (1 - s)}) for s in S]
+    stand = len(poses)
+    p0, q0 = P.gather(0)
+    poses += [(j, a, p0, {**q0, j: math.radians(a)}) for j, (lo, hi) in JOINT_RANGE.items() if j != "wrist" for a in np.linspace(lo, hi, 9)]
+    far = lambda b: {b, dad[b], dad.get(dad[b])}
+    close = np.array([bd[b] in far(bd[a]) or bd[a] in far(bd[b]) for a, b in ij])         # full ranges: only parts within two joints of each other
     worst, ft = {}, np.zeros(6)
-    for ph, s, pi_, q_ in poses:
+    for i, (ph, s, pi_, q_) in list(enumerate(poses))[share::of]:
         P.set_pose(pi_, q_); d.qpos[:] = P.d.qpos; mujoco.mj_kinematics(m, d)
         left = np.array([g for g in G if "#" in nm[g] and bd[g] != "trunk"])
-        assert (d.geom_xpos[left, 1] > 0).all(), "a left cover crossed the middle, so left-right pairs need checking too"
+        assert i >= stand or (d.geom_xpos[left, 1] > 0).all(), "a left cover crossed the middle, so left-right pairs need checking too"
         near = np.linalg.norm(d.geom_xpos[ij[:, 0]] - d.geom_xpos[ij[:, 1]], axis=1) - m.geom_rbound[ij[:, 0]] - m.geom_rbound[ij[:, 1]] < .02
-        for a, b in ij[near]:
+        for a, b in ij[near & (close if i >= stand else True)]:
             r = mujoco.mj_geomDistance(m, d, int(a), int(b), .02, ft)
             k = (bd[a] + ":" + pt[a], bd[b] + ":" + pt[b])
             if r < worst.get(k, (9,))[0]:
                 worst[k] = (r, ph, round(float(s), 2))
+    return worst, dad, len(ij), len(poses)
+
+
+def run_covers(n=17, need=0.003, need_joint=0.001, verbose=True, procs=4):
+    """Clearance of every cover and screw head to every part on another body, through the stand-up and through every joint's range.
+    need: parts that pass each other; need_joint: neighbours on a joint."""
+    with ProcessPoolExecutor(procs) as ex:
+        res = list(ex.map(_some_covers, [(n, i, procs) for i in range(procs)]))
+    worst, (_, dad, pairs, poses) = {}, res[0]
+    for w, *_ in res:
+        for k, v in w.items():
+            worst[k] = min(v, worst.get(k, (9,)))
     joint = lambda k: (lambda a, b: dad[a] == b or dad[b] == a)(*(x.split(":")[0] for x in k))
     bad = sorted((v, k) for k, v in worst.items() if v[0] < (need_joint if joint(k) else need))
     if verbose:
         free = min((v, k) for k, v in worst.items() if not joint(k))
-        print(f"covers: {len(ij)} pairs x {len(poses)} poses, {len(bad)} too close. Tightest passing pair: {free[0][0] * 1000:.1f} mm, {free[1][0]} <-> {free[1][1]} at {free[0][1]} {free[0][2]}")
+        print(f"covers: {pairs} pairs x {poses} poses, {len(bad)} too close. Tightest passing pair: {free[0][0] * 1000:.1f} mm, {free[1][0]} <-> {free[1][1]} at {free[0][1]} {free[0][2]}")
         for v, k in bad:
             print(f"  {v[0] * 1000:7.1f} mm  {k[0]}  <->  {k[1]}  at {v[1]} {v[2]}{'  (joint)' if joint(k) else ''}")
     return bad
@@ -134,6 +192,5 @@ def run_covers(n=17, need=0.003, need_joint=0.001, verbose=True):
 
 if __name__ == "__main__":
     if "covers" in sys.argv:
-        run_covers()
-    else:
-        run()
+        sys.exit(1 if run_covers() else 0)
+    sys.exit(1 if (run_ranges() if "ranges" in sys.argv else run()) else 0)
