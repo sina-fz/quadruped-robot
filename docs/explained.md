@@ -2,6 +2,7 @@
 
 About a 20 minute read. It covers what every part does, why it is there, and what the simulation did and did not show.
 Exact numbers and sources are in [research.md](research.md). How the parts are screwed together is in [build.md](build.md).
+What a mechanical, an electrical, an embedded and a controls engineer would say about it is in [review.md](review.md).
 
 ## 1. The idea in one minute
 
@@ -16,7 +17,11 @@ time, in a slot like a pocketknife blade. It swings out past the wheel, and the 
 In the pictures, white is covers, silver is the real metal with its screws, black is motors and tyres, and orange is trim and fingertips. The covers are there for looks: the physics uses
 simple boxes and cylinders hidden underneath.
 
-It is 1.26 m tall standing, about 70 x 65 x 64 cm on four wheels, and about 36 kg. It has 20 motors plus the small ones inside the hands.
+It is 1.26 m tall standing, about 70 x 65 x 66 cm on four wheels, and about 36 kg. It has 20 big motors, and 7 small ones inside each palm:
+
+![where every motor is](../results/web/motors.jpg)
+
+Red is the strongest motor and purple the weakest of the big ones. Yellow is the finger motors. In the live window, the box "see through: show the motors" gives you this view while the robot moves.
 
 **Right now it exists only as a simulation and CAD.** Nothing has been built.
 
@@ -42,11 +47,13 @@ The body is a 42 cm long box between the hips and the shoulders. When the robot 
 | Hip blocks | Two small blocks that hold the front hip bearings. They come off, because otherwise the hips could not be put in |
 | Covers | Smooth white shells over the body, arms and legs. About 1.5 kg if printed 1.5 mm thick. Not in the CAD yet, and not in the 36 kg |
 | Battery | 48 V, 2.9 kg. It sits near the hips to keep the weight low when standing |
-| Computer, power and CAN box | The computer runs the balance program. CAN is the cable network that lets it talk to all the motors on a few wires |
-| Wiring | The loom along the spine. Its weight is counted, but the routing is not designed |
+| Electronics tray | One aluminium plate behind the battery. Under it is the computer, which runs the balance program. On top are the main switch, the power board with a fuse for each limb, and the two CAN adapters. CAN is the cable network that lets the computer talk to all the motors on a few wires |
+| Motion sensor | A small chip, screwed to the frame, that feels tilt and turning |
+| Stop button | On the back, where you can reach it in both shapes. It cuts the power to all motors |
+| Wiring | The loom along the spine |
 | Sensor head | Cameras. One faces forward when driving and the other faces forward when standing, because the body turns 90 degrees in between |
 
-There is also an emergency stop, fuses, and a **brake resistor**. When the robot lowers itself, gravity pushes the motors backward and they act
+The tray also has a **brake resistor**. When the robot lowers itself, gravity pushes the motors backward and they act
 like generators. That energy has to go somewhere, or the voltage jumps and damages the electronics.
 
 ## 4. The legs (the two rear limbs)
@@ -113,8 +120,24 @@ The plan uses the **Aero Hand Open**, a 3D-printed hand sold as a $314 kit. It h
 like tendons: a motor pulls a cable and the whole finger curls. That keeps it at about 390 g, which matters because it sits at the very end of the
 arm. Because the cables give a little, the fingers wrap around an object and you do not have to control each joint exactly.
 
-**Attaching a fingered hand is not the hard part.** It has four screw holes at its base, gets its own metal plate, and needs only power and a data cable.
-Its thumb has to fold across the palm to fit in the slot. The hard parts are building it, keeping
+**Where are the motors? Inside the palm.**
+
+![the motors that move the hand](../results/web/hand_motors.jpg)
+
+- They are seven small servos, **Feetech HLS3606M**. Each is about the size of a thumb tip (12 x 23 x 28 mm), weighs 21 g and costs about $30. They come with the kit.
+- Four of them pull one finger each. Two bend the thumb, and one swings the thumb across the palm.
+- Each motor winds a thin cable onto a 9 mm spool. The cable runs through the finger and curls it, just like the tendons in your own forearm. When the motor lets go,
+  small springs open the finger again. Opening or closing takes about a second.
+- The tip of each finger presses with about 10 N, the weight of a 1 kg bottle.
+- The motor that swings the whole hand out is a different one: the purple RS00 at the hinge.
+
+**How power gets there.** The finger motors need 6 volts and the battery gives 48. So a small box on the forearm turns 48 V into 6 V, and also passes on the computer's
+commands. Three wires leave that box, go around the slot, through the hollow hinge pin, and into the open base of the hand. The pin only twists the wires. It never bends them back and forth.
+
+**One rule for the software:** the hand moves its thumb out by itself every time it gets power. If that happened inside the slot, the thumb would jam. So the box switches the hand on only when it is out, and off
+only when the thumb is folded again.
+
+**Attaching a fingered hand is not the hard part.** It has four screw holes at its base and gets its own metal plate. The hard parts are building it, keeping
 the cables at the right tension, and teaching the robot to grab with it.
 
 A **two-finger gripper** has one motor: open or close. It is cheaper, tougher and much easier to program, and it can still pick up most boxes,
@@ -126,12 +149,12 @@ Both can use the same bolt pattern, so the choice is not permanent. A good order
 
 There is no jump and no sudden throw. It takes 6.3 seconds.
 
-1. **Gather (2.5 s).** All four wheels stay on the floor. The back wheels roll in under the body while the body tilts up 30 degrees. The balance
+1. **Gather (2.5 s).** All four wheels stay on the floor. The back wheels roll in under the body while the body tilts up 42 degrees. The balance
    point stays 4 cm in front of the back axle, so the robot cannot fall backward yet.
-2. **Tip (0.8 s).** Every joint locks. The whole robot rocks back 8.8 degrees, like leaning back on a chair, until it balances. The front wheels
-   are now 4 cm off the floor.
+2. **Tip (0.8 s).** Every joint locks. The whole robot rocks back 8.6 degrees, like leaning back on a chair, until it balances. The front wheels
+   are now 3.4 cm off the floor.
 3. **Rise (3 s).** The legs stretch while the program keeps the balance point right above the back axle.
-4. **Hands out.** The wrists turn.
+4. **Hands out.** The hinges turn the hands out, then the thumbs and fingers open.
 
 Going back down is the same thing in reverse. This order came from failures: earlier versions moved the joints while the front wheels were landing,
 and most of the tests fell backward.
@@ -140,11 +163,13 @@ and most of the tests fell backward.
 
 Hold a broom upright on your palm. When it leans, you move your hand under it. The robot does the same with its back wheels.
 
-Every thousandth of a second in the simulation, the program:
+Five hundred times a second, the program:
 
 1. reads the tilt from the IMU and the joint angles from the motors,
 2. works out where the balance point is,
 3. rolls the wheels to stay under it.
+
+Why not faster? Every command has to travel down the motor cable, and at a thousand times a second the messages would not fit. Each motor also has a fast loop of its own inside.
 
 The method is called **LQR**. It is ordinary maths, not AI. It is a good starting point because you can see why it does what it does.
 
@@ -161,22 +186,24 @@ hands out, get shoved, put the hands away, and return to four wheels. The video 
 **What is realistic in it:** gravity, floor grip, parts hitting each other, each motor's real torque limit at each speed, friction in the joints,
 sensor noise and a delay on the commands. The robot floats free. Nothing holds it up.
 
-**What is missing:** parts that bend, looseness in the gears, heat, cables, rough floors, and gripping.
+**What is missing:** parts that bend, looseness in the gears, heat, cables, rough floors, and gripping. The fingers move in the picture, but they are only drawn: they cannot hold anything yet.
 
 | Test | Result |
 |---|---|
-| 14 conditions, such as extra weight, a slippery floor, shoves and delay | 12 pass. With 2 kg in each hand it drifts just past the 30 cm limit. With a 15 ms delay it stays up, but the wheels shake |
+| 15 conditions, such as extra weight, a slippery floor, shoves, delay and an empty battery | 13 pass. With 2 kg in each hand it drifts just past the 30 cm limit (30.2). With a 15 ms delay it stays up, but the wheels shake |
 | 20 random mixes it had never seen | 20 pass |
-| Hardest shove from the front or back | Survives 40 N.s, like a 40 kg person bumping into it at 1 m/s and stopping |
-| Hardest shove from the side | **Survives 5 N.s, falls at 8.** Its weakest point so far. The wheels can only roll forward and back |
-| Longest command delay it passes | 13 thousandths of a second |
-| Motor load in the normal mission | The busiest one, hip pitch, averages 51 % of its stall rating |
+| Hardest shove from the front or back | Survives 30 N.s from behind every time, like a 30 kg child bumping into it at 1 m/s and stopping. At 35 it survives two times out of three, at 40 it falls. From the front it survives 40 |
+| Hardest shove from the side | **Survives 5 N.s, falls at 7.** Its weakest point so far. The wheels can only roll forward and back |
+| Longest command delay it passes | 14 thousandths of a second |
+| Motor load in the normal mission | The busiest one, the elbow, averages 48 % of its stall rating |
 
 So the shape can work, and these motors are strong enough on paper. It does not show that a real robot will behave the same way.
 
-These numbers are for the design with real brackets, about 3 kg heavier than the first one. That weight has a price: the first one still passed at 15 ms, and
-holding still in the half-up crouch now takes 102 % of what the hip motor can hold for long. The robot only passes through it, with the hip motors above
-their long-term rating for about 2.5 seconds while it rises. It should not stop there.
+**One old number was too good.** We used to say it survives 40 N.s from behind. The simulated robot was perfectly the same left and right, so it could never start to turn. Now the real
+electronics sit inside, one side is a little heavier, and during a hard shove the wheels spin, the robot turns, and it falls. The old version falls too once you add sensor noise.
+No real robot is perfectly even, so the new number is the honest one. Teaching the wheels not to spin is a good first experiment.
+
+**One number got better.** Holding still in the half-up crouch used to take 102 % of what the hip motor can hold for long. With a new crouch it takes 88 %.
 
 Two smaller findings from driving it live:
 
@@ -188,22 +215,23 @@ To drive it yourself, run `robot/play.py` as shown in the [README](../README.md)
 
 ## 11. The CAD, and whether it can be built
 
-The files in `cad/step` are the whole robot in three poses, plus 40 separate parts. STEP is a format nearly every CAD program opens.
+The files in `cad/step` are the whole robot in three poses, plus 60 separate parts, including the seven motors of the hand and the electronics boards. STEP is a format nearly every CAD program opens.
 
 The metal parts have their real screw holes, bearing seats and openings for motors and plugs. The motors are simple shapes with the right outside size.
-Five checks look at whether this could be built:
+Six checks look at whether this could be built:
 
 - every part is held by something, and no plate rubs on a motor,
-- the robot can be put together in 39 steps, with a key reaching every screw,
+- the robot can be put together in 44 steps, with a key reaching every screw,
 - the screws, tubes and bearings have at least the strength margin we asked for,
 - nothing hits anything while it moves,
+- the wires, plugs, battery and data lines can carry what the simulation asks for,
 - every screw fits its hole in the CAD.
 
-They found real mistakes. In the first version the hand was joined to nothing. Later ones had a hip that could not be put in, a battery that could not come out, and
-plates that would have rubbed on the motors.
+They found real mistakes. In the first version the hand was joined to nothing. Later ones had a hip that could not be put in, a battery that could not come out,
+plates that would have rubbed on the motors, and a hand with no power and no way in for its wires. [review.md](review.md) has the full list.
 
-This is **not ready to send to a machine shop**. The strength numbers are hand calculations, the cable paths are not designed, and RobStride has to answer
-two questions first. The full list is at the end of [build.md](build.md).
+This is **not ready to send to a machine shop**. The strength numbers are hand calculations, the main cables are not laid out, the power board is not drawn, and RobStride has to answer
+a few questions first. The full list is at the end of [build.md](build.md).
 
 A single file, `robot/params.py`, holds every length, weight, motor and screw joint. Change a number there and the simulation, CAD and parts list can all be
 regenerated to match, and the checks tell you what the change broke.
@@ -216,22 +244,23 @@ regenerated to match, and the checks tell you what the change broke.
 | `robot/mjcf.py` | Turns those numbers into a robot the simulator can load |
 | `robot/planner.py` | Works out the poses for standing up |
 | `robot/mission.py` | Runs the full mission with the balance program and scores it |
-| `robot/robustness.py`, `holdout.py`, `limits.py`, `supply.py` | The tests: 14 conditions, 20 random mixes, breaking points, and a weak battery |
+| `robot/robustness.py`, `holdout.py`, `limits.py`, `supply.py` | The tests: 15 conditions, 20 random mixes, breaking points, and a weak battery |
 | `robot/clearance.py` | Checks that parts do not hit each other while they move |
 | `robot/connected.py` | Checks that every part is really attached |
 | `robot/assembly.py` | Checks that the robot can be put together, step by step |
 | `robot/strength.py` | Checks that screws, tubes and bearings are strong enough |
+| `robot/electronics.py` | Checks that plugs, wires, battery, converters and data lines are big enough |
 | `robot/screws.py`, `shapes.py` | Where every screw is and how long, and a helper for the checks |
 | `robot/sizing.py` | Tries smaller and bigger robots |
 | `robot/play.py`, `live.py` | The live window: drive, stand and shove the robot yourself |
-| `robot/skin.py`, `scenery.py` | The covers and the home around the robot. Looks only, except that the robot can bump into the furniture |
+| `robot/skin.py`, `scenery.py` | The covers, the moving fingers and the home around the robot. Looks only, except that the robot can bump into the furniture |
 | `robot/render.py` | Makes the video and pictures |
 | `robot/bom.py` | Writes the parts list, `bom.csv` |
 | `cad/build_cad.py` | Makes the CAD files |
 
 ## 13. What it costs
 
-The current plan is about $9,100. The 20 motors are $4,330 of that, almost half. The 36 metal parts are the biggest guess: $60 each, or $2,160, until a
+The current plan is about $9,400. The 20 motors are $4,330 of that, almost half. The 37 metal parts are the biggest guess: $60 each, or $2,220, until a
 machine shop gives a price.
 
 **A slightly smaller robot would not be much cheaper.** Motor prices barely follow strength: the RS06 is $210, and the RS04 is $255 with more
@@ -252,15 +281,16 @@ It removes six motors and changes four:
 |---|---|---|---|
 | 14 motors in place of 20 | $4,330 | $2,828 | listed prices |
 | Hands | $628 | $120 | two printed grippers with one small servo each |
+| Hand power boxes | $160 | $30 | one small converter per gripper |
 | Computer | $249 | $160 | Raspberry Pi 5 class |
 | Cameras and IMU | $530 | $80 | one USB camera, no depth camera |
 | CAN adapters | $160 | $70 | basic ones |
 | Battery | $250 | $150 | standard 48 V e-bike pack, 30 A |
-| Power safety | $220 | $180 | not a place to save much |
+| Power safety | $320 | $180 | not a place to save much |
 | Wheels | $120 | $80 |  |
-| Metal parts and shell | $2,310 | $350 to $1,000 | printed at home, plus cut aluminium plates. Not drawn yet, so a rough guess |
-| Bearings, screws and wiring | $300 | $180 |  |
-| **Total** | **$9,097** | **about $4,200 to $4,900** | before tax and shipping; everything but the motors is an estimate |
+| Metal parts and shell | $2,370 | $350 to $1,000 | printed at home, plus cut aluminium plates. Not drawn yet, so a rough guess |
+| Bearings, screws and wiring | $305 | $180 |  |
+| **Total** | **$9,423** | **about $4,200 to $4,900** | before tax and shipping; everything but the motors is an estimate |
 
 We tested this version on a separate copy of the first simulation, before the real brackets, with the balance program not retuned at all. It came out at 27 kg and still did the
 full mission. It passed 12 of the 14 conditions and 17 of the 20 random mixes. All four falls were shoves on a slippery floor. The other miss was
@@ -286,10 +316,10 @@ We ran a quick simulation of our robot standing on its 18 cm wheels laid flat, w
 | | Balancing on the wheel edges | Standing on flat wheels |
 |---|---|---|
 | Standing still | Must balance all the time | Stable by itself while the joints hold |
-| Shove from behind | Survives 40 N.s | Survives 6, falls at 8 |
-| Shove from the side | Survives 5, falls at 8 | Survives 20, falls at 24 |
+| Shove from behind | Survives 35 N.s | Survives 6, falls at 8 |
+| Shove from the side | Survives 6, falls at 7 | Survives 20, falls at 24 |
 
-So each one wins somewhere. From behind, a wheel can roll under the fall and a foot cannot. From the side, a wheel cannot roll, and the flat disc
+These shoves are without sensor noise. So each one wins somewhere. From behind, a wheel can roll under the fall and a foot cannot. From the side, a wheel cannot roll, and the flat disc
 holds much better. A person takes a step to catch themselves, so for bigger shoves this robot would have to learn to step too.
 
 Feet are worth it for working in one spot with both hands, and later for stairs. Real walking also needs a second ankle motor, for pitch. That
@@ -298,13 +328,13 @@ the lower leg is designed.
 
 ## 15. What could still go wrong
 
-1. **Sideways shoves.** Standing, it falls at 8 N.s from the side. The first things to try are a wider stance and using the hip roll motors to lean.
+1. **Shoves.** Standing, it falls at 7 N.s from the side and at 35 to 40 from behind. The first things to try are a wider stance and using the hip roll motors to lean.
 2. **Strength.** Hand calculations pass, but no stress analysis has been done.
 3. **Heat.** The motor ratings were measured on a big metal plate. In a thin printed bracket they will be lower.
 4. **The bearings inside the motors.** Legs, arms and wheels hang on them, and RobStride gives no load rating. This is the first thing to ask.
 5. **Weight.** The motors are 17.8 kg from the data sheets. The other 18 kg is calculated or estimated. It grew by about 3 kg once the parts became real, and
    parts made without weight-saving pockets would add about 2.8 kg more.
-6. **Delay.** The balance gets shaky above 13 ms, so the control code has to be fast.
+6. **Delay.** The balance gets shaky above 14 ms, so the control code has to be fast.
 
 That is why the first purchase should be **one rear leg**: two RS04, one RS03, one RS06 and a CAN adapter, for about $1,025. It tests strength, heat
 and delay before the rest is ordered.

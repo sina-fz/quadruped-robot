@@ -18,6 +18,25 @@ The hand turns like the blade of a pocketknife, and it is held on both sides.
 
 The wheel's motor bolts to the other side of the same 5 mm wall. Bumps from the floor go through that wall into the forearm and skip the small hinge motor.
 
+### Its motors and its cable
+
+![the motors that move the hand](../results/web/hand_motors.jpg)
+
+The seven finger motors (Feetech HLS3606M) and their circuit board are inside the palm. They come with the hand. The hand needs 6 V at up to 10 A and one data wire:
+
+1. **Hand power box**, 36 x 20 x 66 mm, on the outside of the forearm tube under the cover, 4 x M3. In it: a Pololu D42V110F6 converter (48 V to 6 V, 11 A), a small XIAO ESP32-S3
+   controller, a CAN chip and a servo bus adapter. It takes its 48 V and CAN from the last plug of the arm.
+2. **Three wires** (6 V and ground 18 gauge, data 26 gauge) run down the forearm, around the back of the slot, and under a printed cap at the end of the hinge.
+3. They go **through the hollow hinge pin** (7 mm hole) and come out of the side of the hinge arm.
+4. They pass through a 12 mm hole in the shelf and the plate **into the base of the hand**, which is open there.
+5. Solder 6 V and ground to the power pads of the hand's board, and the data wire to its servo line. The small controller that comes on that board has to be taken off or kept silent,
+   because two controllers on one line would talk over each other. The board's own plug sits on the back of the wrist with only about 11 mm to the forearm, too little for the plug and its wires.
+
+Hold the wires with a clip on each side of the pin, so that they only twist. Put the plug on after threading, because it does not fit through the pin.
+
+The hand moves its thumb when it gets power, so the 6 V may only come on when the hand is out. **The converter is on by default:** its enable pin (ENA) is pulled up to the battery voltage inside.
+So the box needs a small transistor that holds ENA low from the first moment, until our controller lets go of it. Never wire ENA straight to the controller, because it would see up to 55 V.
+
 ## 2. How every joint is attached
 
 Each motor is held at two places: its case is bolted to one part, and its turning face is bolted to the next part.
@@ -35,7 +54,7 @@ Each motor is held at two places: its case is bolted to one part, and its turnin
 | Hand hinge | RS00 | forearm, 4 x M3 | hinge, 6 x M3. Its pin runs in a 6701 bearing |
 | Front wheel | RS06 | forearm, 4 x M3 | wheel hub, 6 x M4 |
 
-There are 36 metal parts, 4 bearings and 372 screws. Sizes and lengths are in [bom.csv](../bom.csv).
+There are 37 metal parts, 4 bearings and 386 screws. Sizes and lengths are in [bom.csv](../bom.csv).
 
 ## 3. The order it goes together
 
@@ -46,7 +65,7 @@ and that every screw has a free path for itself, its head and a key. Left side s
 
 1. Press the front hip bearing into its block. Press the hand hinge bearing into the hand slot.
 2. Wheel motor onto the shin (4 x M3x25). Hub into the wheel (8 x M4x18). Wheel over its motor (6 x M4x10).
-3. Knee motor into the thigh (10 x M4x25). Knee arm onto the motor (9 x M5x12). Shin onto the knee arm (4 x M5x30).
+3. Knee motor into the thigh (10 x M4x20, heads sunk because the folded hand passes 5 mm away). Knee arm onto the motor (9 x M5x12). Shin onto the knee arm (4 x M5x30).
 
 **Hip**
 
@@ -67,13 +86,14 @@ and that every screw has a free path for itself, its head and a key. Left side s
 12. Elbow motor into the upper arm (4 x M4x18). Elbow arm onto the motor (6 x M4x14).
 13. Hinge motor into the forearm (4 x M3x6), then the wheel motor over those screws (4 x M3x25). Hub and wheel as at the back.
 14. Hinge onto its motor (6 x M3x10). Hand slot over the free end of the hinge, screwed to the forearm (6 x M3x8).
-15. Adapter plate onto the hand (4 x M3x10, flat heads). Hand onto the hinge (4 x M4x8).
-16. Forearm onto the elbow arm (4 x M5x30). Whole arm onto the shoulder (6 x M4x14).
+15. Hand power box onto the forearm (4 x M3). Its wires around the slot and through the pin, then the cable cap (2 x M3).
+16. Adapter plate onto the hand (4 x M3x10, flat heads). Hand onto the hinge (4 x M4x8).
+17. Forearm onto the elbow arm (4 x M5x30). Whole arm onto the shoulder (6 x M4x14).
 
 **Body**
 
-17. Strap in the battery and the computer from below. Close the hatch (16 x M3x6, flat heads).
-18. Wiring along the back, both halves of the shell, then the head, screwed on through its open front (4 x M4x12).
+18. Motion sensor under the back plate (2 x M3). Strap in the battery and the electronics tray from below. Close the hatch (16 x M3x6, flat heads).
+19. Wiring along the back, stop button into the back half of the shell, both halves of the shell, then the head, screwed on through its open front (4 x M4x12).
 
 To change the battery, take off the front half of the shell and the hatch.
 
@@ -103,12 +123,13 @@ Four things are easy to miss, and all of them changed the design:
 | `python robot/connected.py` | Is every part held by something, with screws that sit in metal? Does anything rub on a motor or block a plug? |
 | `python robot/assembly.py` | Can it be put together in this order, and can every screw be reached? |
 | `python robot/strength.py` | Are the screws, tubes, brackets and bearings strong enough for the largest forces in the simulation? |
-| `python robot/clearance.py`, then with `ranges` or `covers` | Does anything hit anything while it moves? |
+| `python robot/clearance.py`, then with `ranges`, `fingers` or `covers` | Does anything hit anything while it moves? |
+| `python robot/electronics.py` | Are the wires, plugs, battery, converters and data lines big enough for what the simulation asks? |
 | `python cad/build_cad.py screws` | Does every screw fit its hole in the real CAD solids? |
 
 The strength check uses the worst of seven hard runs (shoves, extra weight, a weight in each hand, noise with delay), with the load in the worst direction and every joint
-motor at full torque. The goal is twice the strength needed, and 1.5 times for bearings. All 59 checks pass. The weakest are the front hip bearing (2.0), the knee arm (2.2)
-and the screws between hip motor and thigh (2.2).
+motor at full torque. The goal is twice the strength needed, and 1.5 times for bearings. All 62 checks pass. The weakest are the front hip bearing (2.1), the knee arm (2.2)
+and the screws between hip motor and thigh (2.3). The hand's grip has its own goal: at least what the finger motors can hold all day, which it only just meets (1.0).
 
 The hand hinge motor is limited to 8 N.m of its 14. At full torque it could tear the screws out of the printed hand, and the robot never needed more than 5.
 
@@ -116,16 +137,17 @@ The hand hinge motor is limited to 8 N.m of its 14. At full torque it could tear
 
 **Ask RobStride before ordering metal**
 
-- How much sideways force and tilting can each motor's own bearing take? They publish nothing. The largest loads are 91 N.m of tilting at the hip (RS04), 55 at the knee
-  (RS04), 33 at the shoulder (RS03) and arm twist (RS06), and about 380 N sideways at a back wheel (RS06). **This is the biggest open question.**
+- How much sideways force and tilting can each motor's own bearing take? They publish nothing. The largest loads are 88 N.m of tilting at the hip (RS04), 54 at the knee
+  (RS04), 34 at the arm twist (RS06), 33 at the shoulder (RS03), and about 400 N sideways at a back wheel (RS06). **This is the biggest open question.**
 - How deep are the RS04's front threads? The drawing says 6.5 mm and the 3D model 3.5 mm. The screws here fit both.
 
 **Not designed yet**
 
-- Cable routes. There is room at each plug, but no path along the limbs and through the joints.
-- The printed covers in the pictures. They have no fixing points and are not in the CAD. They would add about 1.5 kg to the 35.8 kg.
+- The main cables along the limbs. Their lengths and thickness are worked out (about 1.7 m per leg and 1.6 m per arm, 16 gauge), and there is room at each plug, but not where they are clipped and how they loop at each joint. The hand's cable does have a path.
+- The printed covers in the pictures. They have no fixing points and are not in the CAD. They would add about 1.5 kg to the 35.9 kg.
 - Weight-saving pockets. The weights assume them, but the CAD parts are drawn solid. Made as drawn, the metal would weigh about 2.8 kg more.
-- Where cameras, computer boards and the emergency stop are fixed inside their boxes.
+- The power board. What it must do is known (soft start, a fuse per limb, a brake switch at 57 V), but it has to be drawn or bought.
+- The holes that fix each board to its tray, and the cameras inside the head.
 
 **Not proven**
 
