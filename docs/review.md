@@ -37,6 +37,7 @@ Six of them wind a thin cable that curls a finger or the thumb, like a tendon, a
 | Can the thumb open without hitting the robot? | Yes, the nearest part is 21 mm away | OK |
 | Can the hand hold 1 kg? | For a moment, about 4 times over. All day, only just: the finger motors are rated for a quarter of their peak. Plan on half a kilo for long carrying, or hang the load on hooked fingers | Open: test it |
 | Does any motor work too hard? | Standing still in the half-up crouch needed 102 % of what the hip motor can hold. With a new crouch it is 88 % | Fixed |
+| Can it hold an arm straight out? | Not for long. The arm weighs 6 kg with its wheel, and held level it needs 17 N.m at the shoulder, 130 % of what that motor can hold all day. With the elbow bent 90 degrees it is 83 % | **Open: known limit** |
 | Are the screws, tubes and bearings strong enough? | 62 checks pass. The weakest bearing has 2.1 times what it needs, the weakest metal part 2.2 times | OK |
 | Can it be put together? | 44 steps. Every part goes in and a key reaches every screw | OK |
 | Does anything hit anything? | The new crouch brings the folded hand 5 mm past the back of the knee, and the screw heads there stuck out 4 mm. They are now sunk into the plate, and two covers are trimmed. Everything is clear through the stand-up and through the full range of every joint | Fixed |

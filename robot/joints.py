@@ -58,7 +58,8 @@ class Hold(plugin.SimPlugin):
             for j, deg in side.items():
                 d.joint(f"{j}_{s}").qpos[0] = math.radians(deg)
         mujoco.mj_forward(self.m, d)
-        S["pin"] = d.joint(S["show"][0] + "_L").xaxis.copy()
+        now = d.joint(S["show"][0] + "_L")
+        S["pin"], S["hold"] = now.xaxis.copy(), abs(float(now.qfrc_bias[0]))           # hold: what the motor must give so that this limb does not drop
         time.sleep(0.005)
 
 
@@ -118,6 +119,8 @@ class Panel(plugin.ViewerPlugin):
         ui.TextUnformatted("right now the pin points " + (POINTS[k] if abs(S["pin"][k]) > .85 else "in between\n(a mix)"))
         ui.TextUnformatted("range: {} to {} degrees".format(*JOINT_RANGE[j]) if j in JOINT_RANGE else "range: no limit, it spins")
         ui.TextColored(ui.Vec4(*map(float, MOTOR_RGBA[a.name].split())), f"motor: RobStride {a.name}")
+        part = S["hold"] / a.cont_stall
+        ui.TextColored(ui.Vec4(*((.80, .15, .10, 1) if part > 1 else (.15, .50, .20, 1))), f"holding the limb up here takes {S['hold']:.1f} N.m,\n{100 * part:.0f} % of what this motor can hold all day")
         ui.SeparatorText("Look")
         _, self.planes = ui.Checkbox("show the planes it moves in", self.planes)
         _, S["both"] = ui.Checkbox("move both sides", S["both"])
@@ -130,7 +133,7 @@ class Panel(plugin.ViewerPlugin):
 
 def main(extra=()):
     m = model(); d = mujoco.MjData(m)
-    S = dict(deg={j: 0.0 for j in JOINT_ACTUATOR}, right={j: 0.0 for j in JOINT_ACTUATOR}, both=False, lean=0.0, high=0.85, whole=[0.0] * 6, show=["hip_pitch"], pin=np.array([0, -1.0, 0]))
+    S = dict(deg={j: 0.0 for j in JOINT_ACTUATOR}, right={j: 0.0 for j in JOINT_ACTUATOR}, both=False, lean=0.0, high=0.85, whole=[0.0] * 6, show=["hip_pitch"], pin=np.array([0, -1.0, 0]), hold=0.0)
     panel = Panel(S); panel.pose("All zero")
     conf = studio_app.Config(show_options=False, show_inspector=False)
     launch_passive.run(viewer_protocol.ViewerConfig(title="Joints", width=1450, height=940, gfx=GFX), model=m, data=d, plugins=[App(conf), panel, Hold(m, d, S), *extra])
