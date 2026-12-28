@@ -263,8 +263,8 @@ def metalwork(p):
         if q.name in INSIDE or q.wall:                      # heads inside a tube cannot be seen
             continue
         k = int(np.abs(s.head).argmax())
-        at = s.at.copy(); at[k] += s.head[k] * (s.seat + (-.2 if s.cone else .28) * s.thread)
-        S[s.body].append(washer("xyz"[k], at, .85 * s.thread, .35 * s.thread, .28 * s.thread, bevel=.0003, k=12))
+        at = s.at.copy(); at[k] += s.head[k] * (s.seat + (-.2 if s.cone else .5) * s.thread)          # a socket head is as high as the screw is thick
+        S[s.body].append(washer("xyz"[k], at, .85 * s.thread, .35 * s.thread, (.28 if s.cone else .5) * s.thread, bevel=.0003, k=12))
     return {b: ([Cover("metalwork", "alu", *merge(*M[b]))] if M[b] else []) + ([Cover("screws", "dark", *merge(*S[b]))] if S[b] else []) for b in B}
 
 
@@ -300,7 +300,7 @@ def _hand(p):
     for z, x0, x1, y0, y1 in ((0, -40.5, 39.5, -26.9, 25.8), (20, -46.3, 44.4, -26.9, 25.6), (40, -46.9, 46.5, -26.1, 25), (60, -45.5, 47.3, -23.1, 23.5), (80, -43.4, 47.6, -19.6, 22.6), (95, -40.5, 41.9, -14.1, 21.1), (107, -38, 24, -8, 14)):
         c = at(((x0 + x1) / 2, (y0 + y1) / 2, z))
         out.append((c[2], c[0], c[1], (x1 - x0) / 2000, (y1 - y0) / 2000))
-    palm = loft("z", out, caps=(.006, .003), n=5, rings=14)
+    palm = loft("z", out, caps=(.006, .003), n=8, rings=14)
     # Motors, board and cables.
     parts = {q.name: q for q in hand_parts(p)}
     box, spools, cables = [], [], []
@@ -403,7 +403,7 @@ def covers(p=Params()):
     out["hip"] = [mot("hip_motor", "hip_pitch_motor")]
     T = p.thigh
     out["thigh"] = [
-        Cover("thigh_cover", "white", *loft("z", [(-T - .042, -.004, .0470, .033, .0150), (-T, -.006, .0470, .0430, .0160), (-T + .075, -.006, .0440, .0400, .0190), (-T * .5, -.004, .0405, .0450, .0235),
+        Cover("thigh_cover", "white", *loft("z", [(-T - .031, 0, .0470, .0330, .0150), (-T, -.006, .0470, .0430, .0160), (-T + .075, -.006, .0440, .0400, .0190), (-T * .5, -.004, .0405, .0450, .0235),
                                                   (-.090, 0, .0430, .0540, .0205), (-.066, 0, .0472, .0575, .0163), (0, 0, .0475, .0600, .0160), (.058, 0, .0475, .0470, .0145)], caps=(.016, .016), n=2.8, k=52, rings=34), 1.0),
         Cover("hip_cap", "dark", *drum("y", (0, .0635, 0), .030, .0022, bevel=.0018)), Cover("hip_ring", "accent", *drum("y", (0, .0628, 0), .034, .0018, bevel=.0012)),
         Cover("knee_cap", "dark", *drum("y", (-.004, .0630, -T), .026, .0022, bevel=.0018)),
@@ -436,7 +436,7 @@ def covers(p=Params()):
     out["fore"] = [
         Cover("fore_cover", "white", *sleeve([(-F + .036, slot[0] - .0022, .034, .0240, slot[2] - .0022), (-F + .088, slot[0] - .0022, .046, .0245, slot[2] - .0024),
                                               (-F + .125, slot[0] - .0022, .053, .0400, slot[2] - .0026), (-F + .170, slot[0] - .0022, .050, .0450, slot[2] - .0026),
-                                              (top - .003, slot[0] - .0022, .030, .0400, slot[2] - .0022)], slot), .62),
+                                              (-F + .205, slot[0] - .0022, .030, .0400, slot[2] - .0022)], slot), .62),
         Cover("elbow_cap", "white", *loft("z", [(-.075, 0, .0400, .040, .0045), (0, 0, .0400, .050, .0045), (.050, 0, .0400, .034, .0045)], caps=(.01, .02), n=2.4, rings=14), 1.0),
         Cover("elbow_dot", "accent", *drum("y", (0, .0448, 0), .016, .0016, bevel=.001)),
     ]

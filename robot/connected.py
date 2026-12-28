@@ -6,11 +6,12 @@
    and in the metal of the part that it turns.
 3. Every screw must have metal around it, and at least one diameter of thread in use, or all that the motor has.
 4. Joints with a second bearing: the pin must sit in the bearing, on its axis, and fit its hole.
-5. Nothing on the turning side may touch the motor's still ring, and nothing may stand where a motor's plug goes.
+5. The finger motors and their board must sit inside the palm.
+6. Nothing on the turning side may touch the motor's still ring, and nothing may stand where a motor's plug goes.
 """
 import sys
 import numpy as np
-from params import Params, MOTOR_FACES, MOUNTS, ONE_PIECE, PRESSED, SCREWED, SECOND_BEARING, STRAPPED, piece_of
+from params import Params, MOTOR_FACES, MOUNTS, ONE_PIECE, PRESSED, SCREWED, SECOND_BEARING, STRAPPED, hand_parts, piece_of
 from screws import around, motor_screws, parts_of, plate_screws, right
 from shapes import inside, pieces, reach
 
@@ -45,6 +46,22 @@ def in_metal(shapes, s, out, edge, deep=.0006):
     """Is there metal around one screw, `edge` diameters from its centre?"""
     X = around([s.at + out * deep], out, edge * s.thread, 12)
     return np.any([inside(q, X) for q in shapes], 0).all()
+
+
+def in_palm(p, need=0.001):
+    """Do the seven finger motors and the circuit board sit inside the palm? Every corner must be at least 1 mm under its surface."""
+    from itertools import product
+    from scipy.spatial import ConvexHull
+    from skin import covers
+    side = ConvexHull(next(c for c in covers(p)["hand"] if c.name == "palm").v).equations
+    bad, least = [], 9.0
+    for q in hand_parts(p):
+        R = np.array(q.rot).reshape(3, 3) if q.rot else np.eye(3)
+        C = np.array([np.array(s) * np.array(q.size) / 2 for s in product((-1, 1), repeat=3)]) @ R + q.pos
+        deep = -float((side[:, :3] @ C.T + side[:, 3:]).max()); least = min(least, deep)
+        if deep < need:
+            bad.append(f"hand: {q.name} comes within {deep * 1000:.1f} mm of the palm's surface")
+    return bad, least
 
 
 def run(p=None, verbose=True):
@@ -132,6 +149,9 @@ def run(p=None, verbose=True):
         if verbose:
             n = len({piece_of(q.name) for q in parts if q.kind != "plug"})
             print(f"  {body:9s} {n:2d} parts, {'all attached' if not loose else 'LOOSE: ' + ', '.join(loose)}")
+    b, least = in_palm(p); bad += b
+    if verbose:
+        print(f"  the palm  {len(hand_parts(p))} parts inside: 7 finger motors and their board, at least {least * 1000:.1f} mm under the surface")
     print("connected:", "every part is attached and every motor is bolted at both ends" if not bad else f"{len(bad)} problems")
     for b in bad:
         print("   ", b)

@@ -7,7 +7,7 @@ from shapes import inside, reach
 
 LENGTHS = [.006, .008, .010, .012, .014, .016, .018, .020, .025, .030, .035, .040, .045, .050]      # m, what shops sell
 HEAD = 1.75             # head diameter in threads (socket cap 1.7 to 1.8, countersunk slightly more)
-SUNK_MOTOR = ("sh_pitch", "wrist")      # rear motor screws with another part right on top of them, so their heads are sunk
+SUNK_MOTOR = ("sh_pitch", "wrist", "knee")      # rear motor screws with another part right on top of them (or, at the knee, the folded hand passing 5 mm away), so their heads are sunk
 
 
 @dataclass
