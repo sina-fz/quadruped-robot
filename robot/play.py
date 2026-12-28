@@ -11,12 +11,13 @@ from mujoco.studio import app as studio_app, launch_passive, messages, plugin, v
 from mujoco.studio.dear_imgui import dear_imgui as ui
 from mjcf import MOTOR_RGBA, XRAY_RGBA
 from live import Live, PART, MAX_SPEED, MAX_UP, MAX_TURN, MAX_TURN_UP
+from skin import pose_fingers
 
 
 class Shared:
     """What the panel and the physics loop tell each other."""
     def __init__(self):
-        self.todo, self.pause, self.rate = [], False, 1.0
+        self.todo, self.pause, self.rate, self.p, self.grip = [], False, 1.0, None, None
         self.info = dict(phase="starting", speed=0.0, lean=0.0, height=0.0, part="", load=0.0, real=1.0, up=False, hands=False, fist=False, fell=False)
 
 
@@ -38,6 +39,7 @@ class Physics(plugin.SimPlugin):
             L.drag = L.d.xfrc_applied[tb].copy()          # the mouse
             while self.debt >= 0.001:
                 L.tick(); self.debt -= 0.001
+            S.p, S.grip = L.p, L.grip
             L.d.xfrc_applied[tb] = L.drag
         if now - self.t_info > 0.1:
             load = {k: max(abs(L.out[i]) / L.stall[i] for i in ix) for k, ix in L.iw.items()}
@@ -51,7 +53,7 @@ class Physics(plugin.SimPlugin):
 class Panel(plugin.ViewerPlugin):
     """The buttons."""
     def __init__(self, shared):
-        self.S, self.ready, self.view = shared, False, 2       # view: which group of shapes is drawn
+        self.S, self.ready, self.view, self.grip = shared, False, 2, None       # view: which group of shapes is drawn
         self.shove, self.world, self.go, self.turn, self.keys = 20.0, dict(friction=0.8, backpack=0.0, payload=0.0), 0.0, 0.0, False
 
     def do(self, f):
@@ -72,6 +74,8 @@ class Panel(plugin.ViewerPlugin):
             return
         if not self.ready:
             self.setup()
+        if self.S.grip != self.grip:                   # the window draws from its own copy of the model, so its fingers have to be moved too
+            self.grip = self.S.grip; pose_fingers(self.viewer.model, self.S.p, self.grip)
         self.drive_keys()
         self.submit_hosted_gui("Robot", self.build, shape_hint=plugin.GuiShapeHint.TALL)
 
