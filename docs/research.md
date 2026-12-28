@@ -61,8 +61,8 @@ Two things to settle before building it:
 - **The motors' own bearings carry the wheels, legs and arms.** RobStride gives no load rating. The loads we need are in [build.md](build.md#6-what-is-still-open).
 
 **What moves the fingers.** Seven Feetech HLS3606M servos sit in the palm: one cable each for the index, middle, ring and little finger, two for bending the thumb, and one that swings the thumb
-through a short link. The other six wind their cables on 9 mm spools, so 0.59 N.m of stall torque pulls with up to 66 N in theory; the maker measured about 10 to 12 N at the fingertips. Springs open the fingers.
-At 111 rpm the 44 mm of cable from open to fist takes 0.85 s without load. We measured the positions in the maker's CAD; `params.py` has them. The rated torque is a quarter of stall, so holding
+through a short link. The other six wind their cables on spools of 9 mm radius, so 0.59 N.m of stall torque pulls with up to 66 N in theory; the maker measured about 10 to 12 N at the fingertips. Springs open the fingers.
+At 111 rpm the 44 mm of cable from open to fist takes about 0.4 s without load; the simulation draws it slower, in 1 s. We measured the positions in the maker's CAD; `params.py` has them. The rated torque is a quarter of stall, so holding
 1 kg by friction alone all day is right at the limit.
 
 The parts list uses the [Aero Hand Open](https://tetheria.github.io/aero-hand-open). Its [licence guide](https://github.com/TetherIA/aero-hand-open/blob/main/LICENSE.md)
