@@ -104,7 +104,7 @@ def check(verbose=True):
     for k, w in use.items():
         h = CELLS * 3.6 * AH * .85 / w
         row(E, f"running time, {k}", h * 60, 60, "min", h > 1, f"{w:.0f} W with computer and idle drivers; 85 % of the battery used")
-    most(E, "finger motors, all seven blocked", 7 * A_STALL, A_CONVERTER, "A", "the 6 V converter in the forearm gives 11 A")
+    most(E, "finger motors, all seven blocked", 7 * A_STALL, A_CONVERTER, "A", "the 6 V converter in the forearm gives 11 A, measured at 42 V in open air. With a full battery and in a closed box it is less, so this is for moments only")
     most(E, "voltage lost on the way to the hand", 2 * cab["hand"][0] * OHM_PER_M[18] * A_HAND, .05 * V_HAND, "V", f"{cab['hand'][0]:.2f} m of 18 gauge wire at 10 A")
 
     # ---- embedded
@@ -122,7 +122,7 @@ def check(verbose=True):
     # ---- does it all fit
     slab = lambda side: sum(s[0] * s[1] for s, _, sd, _ in BOARDS.values() if sd == side) / (TRAY[0] * TRAY[1] * 1e6)
     for side in ("top", "below"):
-        most(E, f"electronics tray, {side}", 100 * slab(side), 100, "% of its area", "real board sizes; connected.py checks that none overlap")
+        most(E, f"electronics tray, {side}", 100 * slab(side), 100, "% of its area", "real board sizes; the lines below and the CAD check that none overlap")
     for a, (sa, ca, da, _) in BOARDS.items():
         for b, (sb, cb, db, _) in BOARDS.items():
             if a < b and da == db and all(min(ca[i] + sa[i], cb[i] + sb[i]) - max(ca[i], cb[i]) > 0 for i in (0, 1)):

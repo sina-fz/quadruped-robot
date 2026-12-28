@@ -115,8 +115,12 @@ def pictures(w=1500, h=1100):
                (at("trunk:xray_computer"), "Computer and power boards\nJetson Orin Nano, main switch, fuses", green, "left"), (at("fore_L:xray_hand_box"), "Hand power box\n48 to 6 V, controller", green, "right")]
     write_on(R(d, c), c, "Where every motor is", labels, "Both sides are the same: 20 big motors, and 14 small ones in the two hands.", 19).save(OUT / "web" / "motors.jpg", quality=90)
 
-    for g in range(m.ngeom):                                             # only the left arm in this one
-        if m.body(m.geom_bodyid[g]).name not in ("shroll_L", "upper_L", "fore_L", "hand_L", "fwheel_L"):
+    arm = {m.body("upper_L").id}                                         # only the left arm in this one, with everything that hangs on it
+    for b in range(m.nbody):
+        if m.body_parentid[b] in arm:
+            arm.add(b)
+    for g in range(m.ngeom):
+        if m.geom_bodyid[g] not in arm:
             m.geom_group[g] = 5
     R = Studio(m, w, h); R.opt.geomgroup[2], R.opt.geomgroup[4] = 0, 1
     c = mujoco.MjvCamera(); c.type = mujoco.mjtCamera.mjCAMERA_FREE
@@ -124,7 +128,7 @@ def pictures(w=1500, h=1100):
     say = dict(index="Index finger", middle="Middle finger", ring="Ring finger", little="Little finger", thumb_1="Thumb bending, 1 of 2", thumb_2="Thumb bending, 2 of 2", thumb_swing="Thumb, swings across")
     side = dict(index="right", middle="right", ring="left", little="left", thumb_1="right", thumb_2="right", thumb_swing="left")
     labels = [(at(f"hand_L:xray_servo_{n}"), t + "\nFeetech HLS3606M, 0.59 N.m, $30", yellow, side[n]) for n, t in say.items()]
-    labels += [(at("fore_L:xray_wrist_motor"), "Hand hinge\nRobStride RS00: swings the hand out", MOTOR_RGBA["RS00"], "left"), (at("fore_L:xray_front_hub_motor"), "Wheel\nRobStride RS06, inside the wheel", MOTOR_RGBA["RS06"], "right"),
+    labels += [(at("upper_L:xray_elbow_motor"), "Elbow\nRobStride RS03", MOTOR_RGBA["RS03"], "left"), (at("fore_L:xray_wrist_motor"), "Hand hinge\nRobStride RS00: swings the hand out", MOTOR_RGBA["RS00"], "left"), (at("fore_L:xray_front_hub_motor"), "Wheel\nRobStride RS06, inside the wheel", MOTOR_RGBA["RS06"], "right"),
                (at("fore_L:xray_hand_box"), "Hand power box\n48 to 6 V, controller", green, "left"), (at("fore_L:xray_hand_cable_6"), "Cable\npower and data, through the hollow hinge pin", ".08 .08 .09", "left")]
     write_on(R(d, c), c, "The motors that move the hand", labels, "Each finger motor winds up a thin cable that curls its finger, like a tendon. Springs open it again.", 19).save(OUT / "web" / "hand_motors.jpg", quality=90)
     print("pictures written")

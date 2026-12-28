@@ -47,7 +47,17 @@
       <geom name="trunk:shell_front_L" type="box" size="0.145 0.00075 0.0195" pos="0.21 0.05775 -0.0345" mass="0.03393" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
       <geom name="trunk:shell_front_R" type="box" size="0.145 0.00075 0.0195" pos="0.21 -0.05775 -0.0345" mass="0.03393" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
       <geom name="trunk:battery_13s" type="box" size="0.086 0.05 0.039" pos="0.1 0 0.01" mass="2.9" rgba=".20 .45 .75 1" contype="0" conaffinity="0"/>
-      <geom name="trunk:compute_power_can" type="box" size="0.0615 0.05 0.0375" pos="0.2765 0 0.01" mass="0.9" rgba=".20 .45 .75 1" contype="0" conaffinity="0"/>
+      <geom name="trunk:electronics_tray" type="box" size="0.0615 0.05 0.001" pos="0.2805 0 0.0085" mass="0.06642" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+      <geom name="trunk:computer" type="box" size="0.0515 0.04525 0.0175" pos="0.2805 -5e-05 -0.01" mass="0.18" rgba=".20 .45 .75 1" contype="0" conaffinity="0"/>
+      <geom name="trunk:contactor" type="box" size="0.0405 0.0185 0.0165" pos="0.2595 0.031 0.026" mass="0.198" rgba=".20 .45 .75 1" contype="0" conaffinity="0"/>
+      <geom name="trunk:brake_resistor" type="box" size="0.03625 0.01485 0.0074" pos="0.25525 -0.03465 0.0169" mass="0.06" rgba=".20 .45 .75 1" contype="0" conaffinity="0"/>
+      <geom name="trunk:can_adapter_1" type="box" size="0.03 0.007 0.015" pos="0.249 -0.0115 0.0245" mass="0.025" rgba=".20 .45 .75 1" contype="0" conaffinity="0"/>
+      <geom name="trunk:can_adapter_2" type="box" size="0.03 0.007 0.015" pos="0.249 0.0035 0.0245" mass="0.025" rgba=".20 .45 .75 1" contype="0" conaffinity="0"/>
+      <geom name="trunk:converter_12v" type="box" size="0.00455 0.0127 0.0127" pos="0.28955 -0.0043 0.0222" mass="0.007" rgba=".20 .45 .75 1" contype="0" conaffinity="0"/>
+      <geom name="trunk:power_board" type="box" size="0.019 0.0475 0.0125" pos="0.322 0 0.022" mass="0.24" rgba=".20 .45 .75 1" contype="0" conaffinity="0"/>
+      <geom name="trunk:imu" type="box" size="0.014 0.011 0.004" pos="0.2025 0.036 0.047" mass="0.015" rgba=".20 .45 .75 1" contype="0" conaffinity="0"/>
+      <geom name="trunk:stop_head" type="cylinder" size="0.02 0.013" euler="0 0 0" pos="0.2025 0 0.088" mass="0.03" rgba=".85 .08 .06 1" contype="0" conaffinity="0"/>
+      <geom name="trunk:stop_body" type="cylinder" size="0.0145 0.0225" euler="0 0 0" pos="0.2025 0 0.0526" mass="0.04" rgba=".85 .08 .06 1" contype="0" conaffinity="0"/>
       <geom name="trunk:wiring" type="box" size="0.1365 0.05 0.007" pos="0.21 0 0.0635" mass="0.8" rgba=".20 .45 .75 1" contype="0" conaffinity="0"/>
       <geom name="trunk:neck" type="cylinder" size="0.025 0.002" euler="0 90 0" pos="0.478 0 0.013" mass="0.0184575" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
       <geom name="trunk:head_back" type="box" size="0.0015 0.057 0.042" pos="0.4815 0 0.02" mass="0.0465394" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
@@ -137,7 +147,17 @@
               <geom name="fore_L:tray_back" type="box" size="0.001 0.039025 0.08" pos="-0.0522 -0.057025 -0.16" mass="0.0404611" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
               <geom name="fore_L:tray_cheek" type="box" size="0.0366 0.001 0.08" pos="-0.0146 -0.09505 -0.16" mass="0.0379469" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
               <geom name="fore_L:cheek_end" type="box" size="0.018 0.001 0.029" pos="0 -0.09505 -0.269" mass="0.00958392" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
-              <geom name="fore_L:cheek_boss" type="cylinder" size="0.014 0.0025" euler="90 0 0" pos="0 -0.09655 -0.28" mass="0.00487732" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+              <geom name="fore_L:cheek_boss" type="cylinder" size="0.016 0.0025" euler="90 0 0" pos="0 -0.09655 -0.28" mass="0.00742201" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+              <geom name="fore_L:cable_cap" type="cylinder" size="0.016 0.00425" euler="90 0 0" pos="0 -0.1033 -0.28" mass="0.00854513" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+              <geom name="fore_L:hand_box" type="box" size="0.018 0.01 0.033" pos="0 0.028 -0.1275" mass="0.06" rgba=".20 .45 .75 1" contype="0" conaffinity="0"/>
+              <geom name="fore_L:hand_cable_1" type="box" size="0.0035 0.0012 0.03925" pos="-0.014 0.0192 -0.1995" mass="0.002" rgba=".08 .08 .09 1" contype="0" conaffinity="0"/>
+              <geom name="fore_L:hand_cable_2" type="box" size="0.0012 0.0186 0.0035" pos="-0.0237 0.0018 -0.2353" mass="0.002" rgba=".08 .08 .09 1" contype="0" conaffinity="0"/>
+              <geom name="fore_L:hand_cable_3" type="box" size="0.01655 0.0012 0.0035" pos="-0.03905 -0.0168 -0.2353" mass="0.002" rgba=".08 .08 .09 1" contype="0" conaffinity="0"/>
+              <geom name="fore_L:hand_cable_4" type="box" size="0.0012 0.041425 0.0035" pos="-0.0544 -0.057025 -0.2353" mass="0.002" rgba=".08 .08 .09 1" contype="0" conaffinity="0"/>
+              <geom name="fore_L:hand_cable_5" type="box" size="0.02305 0.0012 0.0035" pos="-0.03255 -0.09725 -0.2353" mass="0.002" rgba=".08 .08 .09 1" contype="0" conaffinity="0"/>
+              <geom name="fore_L:hand_cable_6" type="box" size="0.0035 0.0017 0.0131" pos="-0.013 -0.09775 -0.2505" mass="0.002" rgba=".08 .08 .09 1" contype="0" conaffinity="0"/>
+              <geom name="fore_L:hand_cable_7" type="box" size="0.0035 0.002 0.01625" pos="-0.0145 -0.10105 -0.26625" mass="0.002" rgba=".08 .08 .09 1" contype="0" conaffinity="0"/>
+              <geom name="fore_L:hand_cable_8" type="box" size="0.0072 0.0012 0.0035" pos="-0.0177 0.0192 -0.2353" mass="0.002" rgba=".08 .08 .09 1" contype="0" conaffinity="0"/>
               <geom name="fore_L:hinge_bearing" type="cylinder" size="0.009 0.002" euler="90 0 0" pos="0 -0.09655 -0.28" mass="0.00308756" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
               <geom name="fore_L:wrist_plug" type="box" size="0.0085 0.004 0.0085" pos="0.037 0.01445 -0.28" mass="0" rgba=".9 .75 .1 1" contype="0" conaffinity="0"/>
               <geom name="fore_L:front_hub_plug" type="box" size="0.0085 0.0045 0.009" pos="-0.0416 0.03985 -0.28" mass="0" rgba=".9 .75 .1 1" contype="0" conaffinity="0"/>
@@ -148,9 +168,17 @@
                 <geom name="hand_L:hinge_rib_1" type="box" size="0.00225 0.0295 0.00325" pos="-0.00575 -0.06155 -0.01375" mass="0.00465952" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
                 <geom name="hand_L:hinge_rib_2" type="box" size="0.00225 0.0295 0.00325" pos="0.00575 -0.06155 -0.01375" mass="0.00465952" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
                 <geom name="hand_L:hinge_pin" type="cylinder" size="0.006 0.00375" euler="90 0 0" pos="0 -0.0948 0" mass="0.00151091" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
-                <geom name="hand_L:hand_shelf" type="box" size="0.026 0.025 0.002" pos="-0.0169 -0.0561 -0.019" mass="0.022464" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
-                <geom name="hand_L:hand_plate" type="box" size="0.026 0.025 0.002" pos="-0.0169 -0.0561 -0.023" mass="0.022464" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
-                <geom name="hand_L:hand" type="box" size="0.059 0.0305 0.099" pos="-0.0113 -0.06055 -0.124" mass="0.39" rgba=".95 .55 .15 1" contype="1" conaffinity="1"/>
+                <geom name="hand_L:hand_shelf" type="box" size="0.026 0.025 0.002" pos="-0.0169 -0.0561 -0.019" mass="0.0214868" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+                <geom name="hand_L:hand_plate" type="box" size="0.026 0.025 0.002" pos="-0.0169 -0.0561 -0.023" mass="0.0214868" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+                <geom name="hand_L:hand" type="box" size="0.059 0.0305 0.099" pos="-0.0113 -0.06055 -0.124" mass="0.2338" rgba=".95 .55 .15 1" contype="1" conaffinity="1"/>
+                <geom name="hand_L:servo_index" type="box" size="0.006 0.0115 0.01375" xyaxes="-0.998033 0.0350012 -0.0520017 0.0329397 0.998657 0.0399837" pos="0.002734 -0.0547074 -0.0910755" mass="0.0206" rgba=".75 .10 .10 1" contype="0" conaffinity="0"/>
+                <geom name="hand_L:servo_middle" type="box" size="0.006 0.0115 0.01375" xyaxes="-1 0 0 0 0.999199 0.040008" pos="-0.0184 -0.053912 -0.091132" mass="0.0206" rgba=".75 .10 .10 1" contype="0" conaffinity="0"/>
+                <geom name="hand_L:servo_ring" type="box" size="0.006 0.0115 0.01375" xyaxes="-0.998033 -0.0350012 0.0520017 -0.0329397 0.998657 0.0399837" pos="-0.039504 -0.0553374 -0.0901355" mass="0.0206" rgba=".75 .10 .10 1" contype="0" conaffinity="0"/>
+                <geom name="hand_L:servo_little" type="box" size="0.006 0.0115 0.01375" xyaxes="0.103954 0.00699689 0.994558 -0.0299759 0.999543 -0.0038988" pos="-0.028975 -0.054715 -0.0699055" mass="0.0206" rgba=".75 .10 .10 1" contype="0" conaffinity="0"/>
+                <geom name="hand_L:servo_thumb_1" type="box" size="0.006 0.0115 0.01375" xyaxes="0.998101 -0.0330034 0.0520053 0.0350013 0.998665 -0.0379866" pos="0.0166192 -0.0530013 -0.0762847" mass="0.0206" rgba=".75 .10 .10 1" contype="0" conaffinity="0"/>
+                <geom name="hand_L:servo_thumb_2" type="box" size="0.006 0.0115 0.01375" xyaxes="0.938903 0.038996 -0.341965 -0.0501786 0.998454 -0.0239122" pos="-0.00453828 -0.049341 -0.0606955" mass="0.0206" rgba=".75 .10 .10 1" contype="0" conaffinity="0"/>
+                <geom name="hand_L:servo_thumb_swing" type="box" size="0.006 0.0115 0.01375" xyaxes="0.0489822 -0.998638 -0.0179935 0.923937 0.0521466 -0.378974" pos="-0.0183375 -0.0720949 -0.0553493" mass="0.0206" rgba=".75 .10 .10 1" contype="0" conaffinity="0"/>
+                <geom name="hand_L:hand_board" type="box" size="0.0205 0.0215 0.0008" pos="-0.0299 -0.055 -0.0322" mass="0.012" rgba=".75 .10 .10 1" contype="0" conaffinity="0"/>
               </body>
               <body name="fwheel_L" pos="0 0.0563 -0.28">
                 <joint name="front_wheel_L" axis="0 -1 0" armature="0.012" damping="0.05" frictionloss="0.432"/>
@@ -235,7 +263,17 @@
               <geom name="fore_R:tray_back" type="box" size="0.001 0.039025 0.08" pos="-0.0522 0.057025 -0.16" mass="0.0404611" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
               <geom name="fore_R:tray_cheek" type="box" size="0.0366 0.001 0.08" pos="-0.0146 0.09505 -0.16" mass="0.0379469" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
               <geom name="fore_R:cheek_end" type="box" size="0.018 0.001 0.029" pos="0 0.09505 -0.269" mass="0.00958392" rgba=".82 .84 .87 1" contype="1" conaffinity="1"/>
-              <geom name="fore_R:cheek_boss" type="cylinder" size="0.014 0.0025" euler="90 0 0" pos="0 0.09655 -0.28" mass="0.00487732" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+              <geom name="fore_R:cheek_boss" type="cylinder" size="0.016 0.0025" euler="90 0 0" pos="0 0.09655 -0.28" mass="0.00742201" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+              <geom name="fore_R:cable_cap" type="cylinder" size="0.016 0.00425" euler="90 0 0" pos="0 0.1033 -0.28" mass="0.00854513" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+              <geom name="fore_R:hand_box" type="box" size="0.018 0.01 0.033" pos="0 -0.028 -0.1275" mass="0.06" rgba=".20 .45 .75 1" contype="0" conaffinity="0"/>
+              <geom name="fore_R:hand_cable_1" type="box" size="0.0035 0.0012 0.03925" pos="-0.014 -0.0192 -0.1995" mass="0.002" rgba=".08 .08 .09 1" contype="0" conaffinity="0"/>
+              <geom name="fore_R:hand_cable_2" type="box" size="0.0012 0.0186 0.0035" pos="-0.0237 -0.0018 -0.2353" mass="0.002" rgba=".08 .08 .09 1" contype="0" conaffinity="0"/>
+              <geom name="fore_R:hand_cable_3" type="box" size="0.01655 0.0012 0.0035" pos="-0.03905 0.0168 -0.2353" mass="0.002" rgba=".08 .08 .09 1" contype="0" conaffinity="0"/>
+              <geom name="fore_R:hand_cable_4" type="box" size="0.0012 0.041425 0.0035" pos="-0.0544 0.057025 -0.2353" mass="0.002" rgba=".08 .08 .09 1" contype="0" conaffinity="0"/>
+              <geom name="fore_R:hand_cable_5" type="box" size="0.02305 0.0012 0.0035" pos="-0.03255 0.09725 -0.2353" mass="0.002" rgba=".08 .08 .09 1" contype="0" conaffinity="0"/>
+              <geom name="fore_R:hand_cable_6" type="box" size="0.0035 0.0017 0.0131" pos="-0.013 0.09775 -0.2505" mass="0.002" rgba=".08 .08 .09 1" contype="0" conaffinity="0"/>
+              <geom name="fore_R:hand_cable_7" type="box" size="0.0035 0.002 0.01625" pos="-0.0145 0.10105 -0.26625" mass="0.002" rgba=".08 .08 .09 1" contype="0" conaffinity="0"/>
+              <geom name="fore_R:hand_cable_8" type="box" size="0.0072 0.0012 0.0035" pos="-0.0177 -0.0192 -0.2353" mass="0.002" rgba=".08 .08 .09 1" contype="0" conaffinity="0"/>
               <geom name="fore_R:hinge_bearing" type="cylinder" size="0.009 0.002" euler="90 0 0" pos="0 0.09655 -0.28" mass="0.00308756" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
               <geom name="fore_R:wrist_plug" type="box" size="0.0085 0.004 0.0085" pos="0.037 -0.01445 -0.28" mass="0" rgba=".9 .75 .1 1" contype="0" conaffinity="0"/>
               <geom name="fore_R:front_hub_plug" type="box" size="0.0085 0.0045 0.009" pos="-0.0416 -0.03985 -0.28" mass="0" rgba=".9 .75 .1 1" contype="0" conaffinity="0"/>
@@ -246,9 +284,17 @@
                 <geom name="hand_R:hinge_rib_1" type="box" size="0.00225 0.0295 0.00325" pos="-0.00575 0.06155 -0.01375" mass="0.00465952" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
                 <geom name="hand_R:hinge_rib_2" type="box" size="0.00225 0.0295 0.00325" pos="0.00575 0.06155 -0.01375" mass="0.00465952" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
                 <geom name="hand_R:hinge_pin" type="cylinder" size="0.006 0.00375" euler="90 0 0" pos="0 0.0948 0" mass="0.00151091" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
-                <geom name="hand_R:hand_shelf" type="box" size="0.026 0.025 0.002" pos="-0.0169 0.0561 -0.019" mass="0.022464" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
-                <geom name="hand_R:hand_plate" type="box" size="0.026 0.025 0.002" pos="-0.0169 0.0561 -0.023" mass="0.022464" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
-                <geom name="hand_R:hand" type="box" size="0.059 0.0305 0.099" pos="-0.0113 0.06055 -0.124" mass="0.39" rgba=".95 .55 .15 1" contype="1" conaffinity="1"/>
+                <geom name="hand_R:hand_shelf" type="box" size="0.026 0.025 0.002" pos="-0.0169 0.0561 -0.019" mass="0.0214868" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+                <geom name="hand_R:hand_plate" type="box" size="0.026 0.025 0.002" pos="-0.0169 0.0561 -0.023" mass="0.0214868" rgba=".82 .84 .87 1" contype="0" conaffinity="0"/>
+                <geom name="hand_R:hand" type="box" size="0.059 0.0305 0.099" pos="-0.0113 0.06055 -0.124" mass="0.2338" rgba=".95 .55 .15 1" contype="1" conaffinity="1"/>
+                <geom name="hand_R:servo_index" type="box" size="0.006 0.0115 0.01375" xyaxes="-0.998033 -0.0350012 -0.0520017 0.0329397 -0.998657 0.0399837" pos="0.002734 0.0547074 -0.0910755" mass="0.0206" rgba=".75 .10 .10 1" contype="0" conaffinity="0"/>
+                <geom name="hand_R:servo_middle" type="box" size="0.006 0.0115 0.01375" xyaxes="-1 -0 0 0 -0.999199 0.040008" pos="-0.0184 0.053912 -0.091132" mass="0.0206" rgba=".75 .10 .10 1" contype="0" conaffinity="0"/>
+                <geom name="hand_R:servo_ring" type="box" size="0.006 0.0115 0.01375" xyaxes="-0.998033 0.0350012 0.0520017 -0.0329397 -0.998657 0.0399837" pos="-0.039504 0.0553374 -0.0901355" mass="0.0206" rgba=".75 .10 .10 1" contype="0" conaffinity="0"/>
+                <geom name="hand_R:servo_little" type="box" size="0.006 0.0115 0.01375" xyaxes="0.103954 -0.00699689 0.994558 -0.0299759 -0.999543 -0.0038988" pos="-0.028975 0.054715 -0.0699055" mass="0.0206" rgba=".75 .10 .10 1" contype="0" conaffinity="0"/>
+                <geom name="hand_R:servo_thumb_1" type="box" size="0.006 0.0115 0.01375" xyaxes="0.998101 0.0330034 0.0520053 0.0350013 -0.998665 -0.0379866" pos="0.0166192 0.0530013 -0.0762847" mass="0.0206" rgba=".75 .10 .10 1" contype="0" conaffinity="0"/>
+                <geom name="hand_R:servo_thumb_2" type="box" size="0.006 0.0115 0.01375" xyaxes="0.938903 -0.038996 -0.341965 -0.0501786 -0.998454 -0.0239122" pos="-0.00453828 0.049341 -0.0606955" mass="0.0206" rgba=".75 .10 .10 1" contype="0" conaffinity="0"/>
+                <geom name="hand_R:servo_thumb_swing" type="box" size="0.006 0.0115 0.01375" xyaxes="0.0489822 0.998638 -0.0179935 0.923937 -0.0521466 -0.378974" pos="-0.0183375 0.0720949 -0.0553493" mass="0.0206" rgba=".75 .10 .10 1" contype="0" conaffinity="0"/>
+                <geom name="hand_R:hand_board" type="box" size="0.0205 0.0215 0.0008" pos="-0.0299 0.055 -0.0322" mass="0.012" rgba=".75 .10 .10 1" contype="0" conaffinity="0"/>
               </body>
               <body name="fwheel_R" pos="0 -0.0563 -0.28">
                 <joint name="front_wheel_R" axis="0 -1 0" armature="0.012" damping="0.05" frictionloss="0.432"/>
