@@ -62,7 +62,7 @@ From the top down, each leg has four motors:
 
 | Joint | Motor | Its job |
 |---|---|---|
-| Hip roll | RS03 | Moves the leg sideways. On a flat floor it mostly holds the leg in place |
+| Hip roll | RS03 | On four wheels it moves the leg sideways. Standing, the body has turned upright and this joint turned with it, so it twists the leg instead (like pointing your toes in or out) |
 | Hip pitch | RS04 | Swings the whole leg. **This is the hardest-working joint**, because it holds up the body while the robot is crouched |
 | Knee | RS04 | Bends and straightens the leg |
 | Rear wheel | RS06 | Drives, and does all the balancing when standing |
@@ -273,7 +273,7 @@ than three times the peak torque. Money is saved by using **fewer** motors.
 
 It removes six motors and changes four:
 
-- **No hip roll.** The legs cannot move sideways.
+- **No hip roll.** The legs cannot move sideways on four wheels, or twist when standing.
 - **No upper-arm twist.** The arms reach fewer places.
 - **No motors in the front wheels.** They roll freely, and the back wheels do the driving.
 - **Lighter motors in the shoulder roll and elbow** (RS02 and the newer RS10P).
@@ -329,7 +329,7 @@ the lower leg is designed.
 
 ## 15. What could still go wrong
 
-1. **Shoves.** Standing, it falls at 7 N.s from the side and at 35 to 40 from behind. The first things to try are a wider stance and using the hip roll motors to lean.
+1. **Shoves.** Standing, it falls at 7 N.s from the side and at 35 to 40 from behind. Standing, no hip joint can lean the robot sideways or widen its stance, because the hip roll joint points straight up then. Putting the hip roll after the hip pitch, as the shoulders already do, would fix that and is the first change to look at.
 2. **Strength.** Hand calculations pass, but no stress analysis has been done.
 3. **Heat.** The motor ratings were measured on a big metal plate. In a thin printed bracket they will be lower.
 4. **The bearings inside the motors.** Legs, arms and wheels hang on them, and RobStride gives no load rating. This is the first thing to ask.

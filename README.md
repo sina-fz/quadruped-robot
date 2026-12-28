@@ -26,7 +26,7 @@ $py = "$HOME\venvs\quadruped\Scripts\python.exe"
 & $py -m pip install -r requirements.txt
 
 & $py robot/play.py          # drive it yourself: a window with buttons, sliders and arrow keys
-& $py robot/joints.py        # move one joint at a time with sliders, to learn what each one does
+& $py robot/joints.py        # move one joint at a time with sliders, and see the plane it moves in
 & $py robot/mission.py       # one full mission with pass/fail scores (about 10 s)
 & $py robot/robustness.py    # 15 cases: extra mass, slippery floor, shoves, noise, delay, empty battery (about 1 min)
 & $py robot/holdout.py       # 20 random cases the controller was not tuned on (about 1 min)
