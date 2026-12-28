@@ -6,6 +6,8 @@ from planner import smooth
 
 NAMES = dict(settle="on four wheels", drive="on four wheels", gather="rolling the back wheels in", engage="rocking back", rise="standing up", balance="balancing on two wheels",
              lower="getting down", ungather="spreading the wheels", end="on four wheels")
+PART = dict(hip_roll="hip, sideways", hip_pitch="hip", knee="knee", rear_wheel="back wheel", sh_pitch="shoulder", sh_roll="shoulder, sideways",
+            arm_yaw="upper-arm twist", elbow="elbow", wrist="hand hinge", front_wheel="front wheel")
 MAX_SPEED, MAX_UP = 1.5, 0.6         # m/s on four wheels, m/s standing
 MAX_TURN, MAX_TURN_UP = 0.6, 1.0     # rad/s. On four wheels it steers by skidding, so keep it gentle
 
@@ -21,7 +23,8 @@ class Live(Mission):
         self.start()
         self.front_steer, self.windup = 1.0, 0.4
         self.mode, self.t0, self.fell = "drive", 0.0, False
-        self.want_up = self.want_hands = False
+        self.want_up = self.want_hands = self.want_fist = False
+        self.grip = 0.0                          # the drawn fingers: 0 folded, 1 open, 2 closed
         self.go = self.turn = 0.0                # wanted speed and turn rate
         self.vr = self.wr = self.h = 0.0         # the same, smoothed; h: how far the hands are out, 0 to 1
         self.push_end, self.push_f = -1.0, (0, 0)
@@ -61,7 +64,7 @@ class Live(Mission):
         return self.mode, since, since / dict(gather=DUR[2], engage=DUR[3], rise=DUR[4]).get(self.mode, 1.0)
 
     def speed(self, ph, u):
-        dt = self.m.opt.timestep
+        dt = self.dt
         ok = ph == "drive" and not self.want_up or ph == "balance" and self.want_up
         top, spin = (MAX_SPEED, MAX_TURN) if ph == "drive" else (MAX_UP, MAX_TURN_UP)
         go, turn = (min(max(self.go, -top), top), min(max(self.turn, -spin), spin)) if ok else (0.0, 0.0)
@@ -74,8 +77,14 @@ class Live(Mission):
 
     def hand(self, since):
         out = self.want_hands and self.want_up
-        self.h = min(max(self.h + (1 if out else -1) * self.m.opt.timestep / 1.2, 0.0), 1.0)
+        self.grip += min(max((2.0 if self.want_fist else 1.0) * (out and self.h == 1) - self.grip, -self.dt), self.dt)      # fingers move only when the hand is out,
+        if self.grip > 0:                                                                                                     # and the hand goes in only with the thumb folded
+            return 0.0
+        self.h = min(max(self.h + (1 if out else -1) * self.dt / 1.2, 0.0), 1.0)
         return math.pi * (1 - smooth(self.h))
+
+    def fingers(self, t):
+        return self.grip
 
     def shove(self, t):
         if t >= self.push_end:

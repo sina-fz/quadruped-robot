@@ -9,17 +9,15 @@ import sys, time
 import mujoco
 from mujoco.studio import app as studio_app, launch_passive, messages, plugin, viewer_protocol
 from mujoco.studio.dear_imgui import dear_imgui as ui
-from live import Live, MAX_SPEED, MAX_UP, MAX_TURN, MAX_TURN_UP
-
-PART = dict(hip_roll="hip, sideways", hip_pitch="hip", knee="knee", rear_wheel="back wheel", sh_pitch="shoulder", sh_roll="shoulder, sideways",
-            arm_yaw="upper-arm twist", elbow="elbow", wrist="hand hinge", front_wheel="front wheel")
+from mjcf import MOTOR_RGBA, XRAY_RGBA
+from live import Live, PART, MAX_SPEED, MAX_UP, MAX_TURN, MAX_TURN_UP
 
 
 class Shared:
     """What the panel and the physics loop tell each other."""
     def __init__(self):
         self.todo, self.pause, self.rate = [], False, 1.0
-        self.info = dict(phase="starting", speed=0.0, lean=0.0, height=0.0, part="", load=0.0, real=1.0, up=False, hands=False, fell=False)
+        self.info = dict(phase="starting", speed=0.0, lean=0.0, height=0.0, part="", load=0.0, real=1.0, up=False, hands=False, fist=False, fell=False)
 
 
 class Physics(plugin.SimPlugin):
@@ -45,7 +43,7 @@ class Physics(plugin.SimPlugin):
             load = {k: max(abs(L.out[i]) / L.stall[i] for i in ix) for k, ix in L.iw.items()}
             top = max(load, key=load.get)
             S.info = dict(phase=L.phase(), speed=L.v, lean=57.3 * (L.e["tilt"] - L.off) if L.two else 0.0, height=float(max(L.d.geom_xpos[:, 2][L.shown])),
-                          part=PART[top], load=load[top], real=(L.k - self.k_info) * 0.001 / (now - self.t_info), up=L.want_up, hands=L.want_hands, fell=L.fell)
+                          part=PART[top], load=load[top], real=(L.k - self.k_info) * 0.001 / (now - self.t_info), up=L.want_up, hands=L.want_hands, fist=L.want_fist, fell=L.fell)
             self.t_info, self.k_info = now, L.k
         time.sleep(0.001)
 
@@ -53,7 +51,7 @@ class Physics(plugin.SimPlugin):
 class Panel(plugin.ViewerPlugin):
     """The buttons."""
     def __init__(self, shared):
-        self.S, self.ready, self.xray = shared, False, False
+        self.S, self.ready, self.view = shared, False, 2       # view: which group of shapes is drawn
         self.shove, self.world, self.go, self.turn, self.keys = 20.0, dict(friction=0.8, backpack=0.0, payload=0.0), 0.0, 0.0, False
 
     def do(self, f):
@@ -108,7 +106,10 @@ class Panel(plugin.ViewerPlugin):
         ui.SeparatorText("Transform")
         self.button("Get down" if I["up"] else "Stand up", lambda L: L.stand(not L.want_up))
         ui.BeginDisabled(not I["up"])
-        self.button("Hands in" if I["hands"] else "Hands out", lambda L: setattr(L, "want_hands", not L.want_hands))
+        self.button("Hands in" if I["hands"] else "Hands out", lambda L: (setattr(L, "want_hands", not L.want_hands), setattr(L, "want_fist", False)), 2); ui.SameLine()
+        ui.BeginDisabled(not I["hands"])
+        self.button("Open fingers" if I["fist"] else "Close fingers", lambda L: setattr(L, "want_fist", not L.want_fist), 2)
+        ui.EndDisabled()
         ui.EndDisabled()
         ui.SeparatorText("Drive (or arrow keys)")
         a, self.go = ui.SliderFloat("speed, m/s", self.go, -MAX_SPEED, MAX_SPEED, "%.1f")
@@ -132,9 +133,15 @@ class Panel(plugin.ViewerPlugin):
         if ch:
             w = dict(self.world); self.do(lambda L: L.world(**w))
         ui.SeparatorText("Look")
-        c, self.xray = ui.Checkbox("show what the physics sees", self.xray)
-        if c:
-            self.viewer.vis_options.geomgroup[2], self.viewer.vis_options.geomgroup[3] = int(not self.xray), int(self.xray)
+        for text, group in (("see through: show the motors", 4), ("show what the physics sees", 3)):
+            c, on = ui.Checkbox(text, self.view == group)
+            if c:
+                self.view = group if on else 2
+                for g in (2, 3, 4):
+                    self.viewer.vis_options.geomgroup[g] = int(g == self.view)
+        if self.view == 4:
+            for name, text in (("RS04", "RS04: hips and knees"), ("RS03", "RS03: hips sideways, shoulders, elbows"), ("RS06", "RS06: wheels, upper-arm twist"), ("RS00", "RS00: hand hinges"), ("", "small servos: fingers, 7 in each palm")):
+                ui.TextColored(ui.Vec4(*map(float, (MOTOR_RGBA[name] if name else XRAY_RGBA["servo"]).split())), text)
         c, slow = ui.Checkbox("slow motion", S.rate < 1)
         if c:
             S.rate = 0.25 if slow else 1.0
