@@ -15,8 +15,9 @@ from build123d import Align, Axis, Box, Color, Compound, Cone, Cylinder, Locatio
 ROOT = pathlib.Path(__file__).parent.parent
 sys.path.insert(0, str(ROOT / "robot"))
 from assembly import KEY                                                # noqa: E402
-from params import Params, piece_of                                    # noqa: E402
+from params import BOARDS, Params, hand_parts, piece_of                                    # noqa: E402
 from screws import HEAD, motor_screws, parts_of, plate_screws                 # noqa: E402
+from skin import FINGERS                                               # noqa: E402
 
 OUT = ROOT / "cad" / "step"; OUT.mkdir(parents=True, exist_ok=True)
 MM = 1000.0
@@ -28,9 +29,18 @@ def color(n):
     if "wheel" in n and "motor" not in n: return Color(0.08, 0.08, 0.09)
     if "plug" in n: return Color(0.9, 0.75, 0.1)
     if "motor" in n: return Color(0.15, 0.17, 0.21)
-    if n == "hand": return Color(0.95, 0.55, 0.15)
-    if any(k in n for k in ("battery", "compute", "wiring", "sensor")): return Color(0.2, 0.45, 0.75)
+    if n == "hand": return Color(0.35, 0.38, 0.44, 0.35)                 # see-through, so the motors inside show
+    if n.startswith("servo_"): return Color(0.95, 0.85, 0.15)
+    if "stop" in n: return Color(0.85, 0.08, 0.06)
+    if n == "hand_cable": return Color(0.08, 0.08, 0.09)
+    if n in BOARDS or n in ("hand_board", "hand_box", "imu"): return Color(0.12, 0.55, 0.32)
+    if any(k in n for k in ("battery", "wiring", "sensor")): return Color(0.2, 0.45, 0.75)
     return Color(0.80, 0.82, 0.86)
+
+
+def label(q):
+    """What a shape is called in the CAD. Bought things that come apart, like the boards and the hand's motors, keep their own name."""
+    return q.name if q.kind == "servo" or q.name in BOARDS else piece_of(q.name)
 
 
 def at(v):
@@ -41,20 +51,32 @@ def rod(axis, d, l):
     return TURN[axis] * Cylinder(d * MM / 2, l * MM)
 
 
-def hand(q, p, inward):
-    """Palm, four fingers and a folded thumb inside the hand's envelope, around its mounting flange."""
-    w, t, l = (v * MM for v in q.size)
-    x, y = (p.hand_fx - q.pos[0]) * MM, (p.hand_flange_y - q.pos[1]) * MM
-    s = Pos(x, y, l / 2 - 51) * Box(93, 46, 102)
-    for i, k in enumerate((.92, 1.0, .96, .84)):
-        s += Pos(x - 34.5 + 23 * i, y, l / 2 - 102 - 96 * k / 2) * Box(18, 18, 96 * k)
-    return s + Pos(w / 2 - 11, y + inward * 22, l / 2 - 68) * Box(22, 17, 80)
+def tilted(q):
+    """Where a small motor of the hand sits, in the hand's frame."""
+    return Location(Plane(origin=Vector(*(v * MM for v in q.pos)), x_dir=Vector(*q.rot[:3]), z_dir=Vector(*q.rot[6:])))
+
+
+def hand(q, p):
+    """The bought hand, drawn with simple shapes at its real size: a palm with room for its seven motors and its board, four fingers and a folded thumb."""
+    X = lambda u: Vector(*((a - b) * MM for a, b in zip((p.hand_fx - u[0] / MM, p.hand_flange_y + u[1] / MM, -p.hand_adapter - u[2] / MM), q.pos)))      # maker's frame -> this part
+    s = None
+    for (x0, x1), (y0, y1), (z0, z1) in (((-46.5, 47), (-26.5, 25), (0, 70)), ((-42, 46), (-17, 21.5), (69, 107))):
+        c = X(((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)); v = Pos(c.X, c.Y, c.Z) * Box(x1 - x0, y1 - y0, z1 - z0)
+        s = v if s is None else s + v
+    for pts, r in FINGERS.values():
+        for i in range(len(pts) - 1):
+            a, b = X(pts[i]), X(pts[i + 1]); d = (b - a).normalized()
+            s += Location(Plane(origin=(a + b) / 2, z_dir=d)) * Cylinder(r[i] * MM, (b - a).length + .5 * r[i] * MM)
+    back = Pos(*(-v * MM for v in q.pos))
+    for m in hand_parts(p):
+        s -= back * ((tilted(m) if m.rot else at(m.pos)) * Box(*(v * MM + .4 for v in m.size)))
+    c = X((0, 0, 4)); return s - Pos(c.X, c.Y, c.Z) * Cylinder(6, 8.2)              # the base is open here: the wires go in
 
 
 def shape(q, p):
     """One part around its own centre, before the holes it shares with others."""
     if q.name == "hand":
-        return hand(q, p, -1)
+        return hand(q, p)
     if q.shape == "box":
         s = Box(*(v * MM for v in q.size))
         if q.wall:
@@ -103,14 +125,14 @@ def solids(p=None):
     for body, parts in B.items():
         done = {}
         for q in parts:
-            s = at(q.pos) * shape(q, p)
+            s = (tilted(q) if q.rot else at(q.pos)) * shape(q, p)
             for axis, c, *size in q.cuts:
                 if axis == "box":
                     s -= at(c) * Box(*(v * MM for v in size[0]))
                 else:
                     d, l, keep = size
                     s -= at(c) * (rod(axis, d, l) - rod(axis, keep, l * 1.1) if keep else rod(axis, d, l))
-            done.setdefault(piece_of(q.name), []).append(s)
+            done.setdefault(label(q), []).append(s)
         res = []
         for name, ss in done.items():
             s = ss[0]
@@ -161,7 +183,7 @@ if __name__ == "__main__":
             seat = part(1.6 * t, s.seat - .0006, s.seat - .0001)                       # there must be metal under the head
             for name, q in S[s.body]:
                 own, into = name == piece_of(s.through), name == piece_of(s.into)
-                if name == "hand" or "motor" in name or "_plug" in name and not own:
+                if name == "hand" or name.startswith("servo_") or "motor" in name or "_plug" in name and not own:
                     continue
                 v = volume(head & q) + volume(shaft & q) + (volume(tip & q) if into else 0)
                 if v > 1:

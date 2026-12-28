@@ -1,7 +1,7 @@
 ISO-10303-21;
 HEADER;
 FILE_DESCRIPTION(('Open CASCADE Model'),'2;1');
-FILE_NAME('hip_roll_motor_L','2026-12-27T12:38:48',('Author'),(
+FILE_NAME('hip_roll_motor_L','2026-12-28T00:49:32',('Author'),(
     'Open CASCADE'),'Open CASCADE STEP processor 8.0','build123d',
   'Unknown');
 FILE_SCHEMA(('AUTOMOTIVE_DESIGN { 1 0 10303 214 1 1 1 1 }'));
@@ -273,8 +273,8 @@ SHAPE_REPRESENTATION_RELATIONSHIP() );
 #228 = ITEM_DEFINED_TRANSFORMATION('','',#11,#15);
 #229 = PRODUCT_DEFINITION_SHAPE('Placement','Placement of an item',#230
   );
-#230 = NEXT_ASSEMBLY_USAGE_OCCURRENCE('5','hip_roll_motor_L','',#5,#27,$
-  );
+#230 = NEXT_ASSEMBLY_USAGE_OCCURRENCE('11','hip_roll_motor_L','',#5,#27,
+  $);
 #231 = PRODUCT_RELATED_PRODUCT_CATEGORY('part',$,(#29));
 #232 = SHAPE_DEFINITION_REPRESENTATION(#229,#233);
 #233 = SHAPE_REPRESENTATION('',(#15),#221);
