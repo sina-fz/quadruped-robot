@@ -253,6 +253,7 @@ regenerated to match, and the checks tell you what the change broke.
 | `robot/screws.py`, `shapes.py` | Where every screw is and how long, and a helper for the checks |
 | `robot/sizing.py` | Tries smaller and bigger robots |
 | `robot/play.py`, `live.py` | The live window: drive, stand and shove the robot yourself |
+| `robot/joints.py` | A window with one slider per joint, to learn what each one does |
 | `robot/skin.py`, `scenery.py` | The covers, the moving fingers and the home around the robot. Looks only, except that the robot can bump into the furniture |
 | `robot/render.py` | Makes the video and pictures |
 | `robot/bom.py` | Writes the parts list, `bom.csv` |
