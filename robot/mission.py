@@ -13,6 +13,7 @@ import mujoco
 from scipy.linalg import solve_continuous_are
 from params import Params, RPM, JOINT_ACTUATOR, TORQUE_LIMIT
 from planner import Planner, smooth
+from skin import pose_fingers
 
 def full_speed():
     """On battery, Windows parks background programs on the slow cores. Ask it not to do that to this one."""
@@ -58,14 +59,17 @@ class Case:
     push_side: float = 0.0      # N.s, the same from the side
     imu_bias_deg: float = 0.0
     noise: bool = False
-    delay_ms: int = 2
+    delay_ms: int = 4           # sensor -> computer -> motor, on top of the two waiting times below; electronics.py adds it up
+    leg_ms: int = 2             # the computer reads the sensors and commands the legs this often: 500 times a second
+    arm_ms: int = 4             # the arms have more motors on one CAN bus, so theirs is slower
     seed: int = 0
     supply_w: float = 0.0       # W, battery limit; 0 = unlimited
+    volts: float = 48.0         # the motors' curves were measured at 48 V; with less, they cannot turn as fast
 
 
 class Mission:
     def __init__(self, case=Case(), p=Params(), look=False):
-        self.case, self.p = case, p
+        self.case, self.p, self.look = case, p, look
         self.P = Planner(p)                                      # nominal model = what the controller believes
         self.nm, self.nd = self.P.m, mujoco.MjData(self.P.m)
         from mjcf import load
@@ -84,6 +88,7 @@ class Mission:
         self.peak = np.array([min(a.peak, TORQUE_LIMIT.get(k, 1e9)) for a, k in zip(self.acts, self.kind)], float)
         self.stall = np.array([a.cont_stall for a in self.acts], float)
         self.kt = np.array([a.kt for a in self.acts]); self.rl = np.array([a.r_line for a in self.acts])
+        self.arm = np.array([k in ("sh_pitch", "sh_roll", "arm_yaw", "elbow", "wrist", "front_wheel") for k in self.kind])
         self.T = [float(x) for x in np.concatenate([[0], np.cumsum(DUR)])]
         self.rng = np.random.default_rng(case.seed)
         self._tables()
@@ -190,6 +195,11 @@ class Mission:
         """Wrist angle while standing: fold the hands out, then stow them again."""
         return math.pi * (1 - smooth(since / 1.2) + smooth((since - 8.6) / 1.2))
 
+    def fingers(self, t):
+        """What the drawn fingers do in the video: 0 folded, 1 open, 2 closed. A finger motor needs about a second for the whole way."""
+        s = t - self.T[5]
+        return float(np.interp(s, (1.3, 2.3, 3.0, 4.0, 4.6, 5.6, 7.4, 8.4), (0, 1, 1, 2, 2, 1, 1, 0)))
+
     def shove(self, t):
         """Force on the shoulders in the world frame, N."""
         push_t = self.T[5] + 6.0
@@ -205,14 +215,60 @@ class Mission:
         d.qpos[:] = self.P.d.qpos; d.qvel[:] = 0
         mujoco.mj_forward(m, d)
         self.front_steer = 0.0
-        self.k = 0; self.buf = []; self.ref_x = None; self.xi = 0.0; self.landed = None; self.off = 0.0
+        self.dt = m.opt.timestep * self.case.leg_ms           # seconds between two decisions of the computer
+        self.drawn = None; self.k = 0; self.buf = []; self.cmd = None; self.ref_x = None; self.xi = 0.0; self.landed = None; self.off = 0.0
         self.press = self.hover = False; self.qw0 = None; self.psi0 = 0.0; self.odo = self.v = 0.0; self.two = False; self.drag = np.zeros(6)
         self.e, self.out, self.ph = dict(psi=0.0, tilt=0.0), np.zeros(len(self.names)), "settle"
 
     def step(self):
-        """Read the sensors, decide the motor torques, advance the physics by one time step."""
+        """One time step (1 ms) of the real robot: the motors' own fast loops, and every leg_ms a new command from the computer."""
         m, d, c = self.m, self.d, self.case
-        r, n, dt, t = self.p.wheel_r, len(self.names), m.opt.timestep, self.k * m.opt.timestep
+        n, t = len(self.names), self.k * m.opt.timestep
+        if self.k % c.leg_ms == 0:
+            new = self.think(t)
+            if self.k % c.arm_ms and self.buf:                # not the arms' turn: they keep their last command
+                new = tuple(np.where(self.arm, old, x) for old, x in zip(self.cmd, new))
+            self.cmd = new
+        self.buf.append(self.cmd); qd, fd, td = self.buf.pop(0) if len(self.buf) > c.delay_ms else self.buf[0]
+        # The computer sends (target angle, feed-forward, wheel torque) over CAN: that path waits and is delayed. The stiffness and
+        # damping loop runs inside each motor's own driver (RobStride/MIT mode), so it uses fresh encoder values.
+        q, w = d.qpos[self.qa].copy(), d.qvel[self.va].copy()
+        if c.noise:
+            q += self.rng.normal(0, 3e-4, n); w += self.rng.normal(0, 0.03, n)
+        tau = td + fd + self.kp * (qd - q) - self.kd * w * (self.kp > 0)
+        self.drive(tau)
+        if self.look and self.k % 10 == 0:
+            x = self.fingers(t)
+            if x != self.drawn:
+                pose_fingers(m, self.p, x); self.drawn = x
+        f = self.shove(t)
+        tb = m.body("trunk").id
+        d.xfrc_applied[tb] = self.drag                        # zero in the tests; the mouse in play.py
+        if f is not None:
+            arm = d.xmat[tb].reshape(3, 3) @ np.array([self.p.trunk / 2, 0, 0])
+            d.xfrc_applied[tb][:3] += f; d.xfrc_applied[tb][3:] += np.cross(arm, f)
+        mujoco.mj_step(m, d)
+        self.k += 1; self.t = t
+
+    def drive(self, tau):
+        """What the motors really give when asked for tau."""
+        d, c = self.d, self.case
+        wv = d.qvel[self.va].copy()
+        lim = self.peak.copy()                                # a motor gives less torque the faster it already turns
+        for ix, tn in self.curves:
+            lim[ix] = np.minimum(np.interp(np.abs(wv[ix]) * 48 / c.volts, *tn), self.peak[ix])
+        lim = np.where(tau * wv > 0, lim, self.peak)
+        out = np.minimum(np.maximum(tau, -lim), lim)
+        if c.supply_w:                                        # pessimistic battery limit: every motor is cut back together
+            pw = np.sum(np.maximum(out * wv, 0)) + 1.5 * np.sum((out / self.kt) ** 2 * self.rl)
+            out = out * min(1.0, c.supply_w / max(pw, 1e-9))
+        self.sat, self.out, self.w = np.abs(tau) > lim + 1e-9, out, wv
+        d.ctrl[:] = out
+
+    def think(self, t):
+        """The computer's turn: read the sensors and decide what every motor should do."""
+        m, d, c = self.m, self.d, self.case
+        r, n, dt = self.p.wheel_r, len(self.names), self.dt
         rw, fw = self.iw["rear_wheel"], self.iw["front_wheel"]
         hp, kn, sp, el = (self.iw[k] for k in ("hip_pitch", "knee", "sh_pitch", "elbow"))
         tb = m.body("trunk").id; bias = math.radians(c.imu_bias_deg)
@@ -280,28 +336,8 @@ class Mission:
             tau[fw] = -(60 * (vref - vf) * r / 2) if ph in ("drive", "settle", "end") else -0.1 * w[fw]
             if self.front_steer and ph == "drive":            # used in play.py; the tests only drive straight
                 tau[fw] -= np.array([-1, 1]) * yaw * self.front_steer
-        # The computer sends (target angle, feed-forward, wheel torque) over CAN: that path is delayed. The stiffness and
-        # damping loop runs inside each motor's own driver (RobStride/MIT mode), so it uses fresh encoder values.
-        self.buf.append((qr, ff, tau)); qd, fd, td = self.buf.pop(0) if len(self.buf) > c.delay_ms else self.buf[0]
-        tau = td + fd + self.kp * (qd - q) - self.kd * w * (self.kp > 0)
-        wv = d.qvel[self.va]
-        lim = self.peak.copy()                                # a motor gives less torque the faster it already turns
-        for ix, tn in self.curves:
-            lim[ix] = np.minimum(np.interp(np.abs(wv[ix]), *tn), self.peak[ix])
-        lim = np.where(tau * wv > 0, lim, self.peak)
-        out = np.minimum(np.maximum(tau, -lim), lim)
-        if c.supply_w:                                        # pessimistic battery limit: every motor is cut back together
-            pw = np.sum(np.maximum(out * d.qvel[self.va], 0)) + 1.5 * np.sum((out / self.kt) ** 2 * self.rl)
-            out = out * min(1.0, c.supply_w / max(pw, 1e-9))
-        self.sat, self.out, self.w = np.abs(tau) > lim + 1e-9, out, d.qvel[self.va].copy()
-        d.ctrl[:] = out
-        f = self.shove(t)
-        d.xfrc_applied[tb] = self.drag                        # zero in the tests; the mouse in play.py
-        if f is not None:
-            arm = d.xmat[tb].reshape(3, 3) @ np.array([self.p.trunk / 2, 0, 0])
-            d.xfrc_applied[tb][:3] += f; d.xfrc_applied[tb][3:] += np.cross(arm, f)
-        mujoco.mj_step(m, d)
-        self.k += 1; self.t, self.ph, self.e, self.v, self.odo, self.two = t, ph, e, v, odo, two
+        self.ph, self.e, self.v, self.odo, self.two = ph, e, v, odo, two
+        return qr, ff, tau
 
     def has_fallen(self):
         return self.two and (abs(self.e["tilt"]) > 0.7 or self.d.qpos[2] < 0.15)

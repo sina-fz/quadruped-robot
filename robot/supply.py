@@ -5,7 +5,7 @@ import numpy as np
 from mission import Mission, Case
 from robustness import one
 
-BASE = {"nominal": {}, "shove 20": dict(push=20), "shove 30": dict(push=30), "shove -30": dict(push=-30), "shove 40": dict(push=40), "shove -40": dict(push=-40),
+BASE = {"nominal": {}, "shove 20": dict(push=20), "shove 30": dict(push=30), "shove -30": dict(push=-30), "shove 35": dict(push=35), "shove 40": dict(push=40), "shove -40": dict(push=-40),
         "noise + 15 ms": dict(noise=True, delay_ms=15)}
 CASES = [Case(f"{n} @ {w} W", supply_w=w, **k) for w in (1900, 1400) for n, k in BASE.items()]
 
@@ -23,7 +23,7 @@ def dwell():
 
 
 if __name__ == "__main__":
-    with ProcessPoolExecutor(6) as ex:
+    with ProcessPoolExecutor(7) as ex:
         f = ex.submit(dwell); res = list(ex.map(one, CASES)); f.result()
     (pathlib.Path(__file__).parent.parent / "results" / "supply.json").write_text(json.dumps(res, indent=1))
     for r in res:

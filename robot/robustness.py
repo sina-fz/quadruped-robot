@@ -17,6 +17,7 @@ CASES = [
     Case("IMU off by -1 deg", imu_bias_deg=-1.0),
     Case("noise + 8 ms delay", noise=True, delay_ms=8),
     Case("noise + 15 ms delay", noise=True, delay_ms=15),
+    Case("battery almost empty, sagging to 36 V", volts=36.0),
     Case("combined: +6.5 kg, mu 0.5, noise, 8 ms, 1 deg", extra_mass=6.5, friction=0.5, noise=True, delay_ms=8, imu_bias_deg=1.0),
 ]
 
@@ -29,7 +30,7 @@ def one(c):
 
 
 if __name__ == "__main__":
-    with ProcessPoolExecutor(5) as ex:
+    with ProcessPoolExecutor(7) as ex:
         res = list(ex.map(one, CASES))
     out = pathlib.Path(__file__).parent.parent / "results"; out.mkdir(exist_ok=True)
     (out / "robustness.json").write_text(json.dumps(res, indent=1))

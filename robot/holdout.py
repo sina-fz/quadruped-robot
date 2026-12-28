@@ -13,7 +13,7 @@ for i in range(20):
     CASES.append(Case(" ".join(f"{k}={v:.2f}" if isinstance(v, float) else f"{k}={v}" for k, v in c.items()), **c))
 
 if __name__ == "__main__":
-    with ProcessPoolExecutor(6) as ex:
+    with ProcessPoolExecutor(7) as ex:
         res = list(ex.map(one, CASES))
     (pathlib.Path(__file__).parent.parent / "results" / "holdout.json").write_text(json.dumps(res, indent=1))
     n = 0

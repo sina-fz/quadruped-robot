@@ -34,7 +34,7 @@ def ik2(dx, dz, l1, l2, bend):
 
 
 class Planner:
-    def __init__(self, p=Params(), hip_h=0.56, lift_pitch=30, lift_hip=0.34, gap=0.26,
+    def __init__(self, p=Params(), hip_h=0.56, lift_pitch=42, lift_hip=0.32, gap=0.23,
                  up_leg=0.587, up_pitch=88, rx0=0.0, fx0=0.0, lead=0.040, **kw):
         self.p, self.m = p, load(p, **kw)
         self.d = mujoco.MjData(self.m)
