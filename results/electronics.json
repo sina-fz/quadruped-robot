@@ -1,0 +1,243 @@
+{
+ "rows": [
+  {
+   "who": "electrical",
+   "what": "current into one leg, average (RMS)",
+   "value": 1.0513673704420612,
+   "limit": 15.0,
+   "unit": "A",
+   "ok": true,
+   "note": "limit: the plug on the first motor, which carries the whole limb"
+  },
+  {
+   "who": "electrical",
+   "what": "current into one leg, highest 10 ms",
+   "value": 12.343094242109801,
+   "limit": 30.0,
+   "unit": "A",
+   "ok": true,
+   "note": "same plug, for a moment"
+  },
+  {
+   "who": "electrical",
+   "what": "voltage lost in the leg cable at that moment",
+   "value": 0.5584891599790875,
+   "limit": 2.1,
+   "unit": "V",
+   "ok": true,
+   "note": "1.71 m of 16 gauge wire. Limit: 5 %"
+  },
+  {
+   "who": "electrical",
+   "what": "current into one arm, average (RMS)",
+   "value": 2.0562178588451885,
+   "limit": 15.0,
+   "unit": "A",
+   "ok": true,
+   "note": "limit: the plug on the first motor, which carries the whole limb. With the hand squeezing as hard as it can"
+  },
+  {
+   "who": "electrical",
+   "what": "current into one arm, highest 10 ms",
+   "value": 4.573160721276649,
+   "limit": 30.0,
+   "unit": "A",
+   "ok": true,
+   "note": "same plug, for a moment"
+  },
+  {
+   "who": "electrical",
+   "what": "voltage lost in the arm cable at that moment",
+   "value": 0.1908735088380194,
+   "limit": 2.1,
+   "unit": "V",
+   "ok": true,
+   "note": "1.58 m of 16 gauge wire. Limit: 5 %"
+  },
+  {
+   "who": "electrical",
+   "what": "battery current at the software's power limit, almost empty",
+   "value": 46.5,
+   "limit": 50.0,
+   "unit": "A",
+   "ok": true,
+   "note": "the battery may give 40 A all day; short peaks a quarter higher are assumed to be fine"
+  },
+  {
+   "who": "electrical",
+   "what": "same, through the main switch",
+   "value": 46.5,
+   "limit": 80.0,
+   "unit": "A",
+   "ok": true,
+   "note": "Albright SW60B"
+  },
+  {
+   "who": "electrical",
+   "what": "voltage left then",
+   "value": 35.955,
+   "limit": 24.0,
+   "unit": "V",
+   "ok": true,
+   "note": "it sags under load. The motors stop working below 24 V; robustness.py runs the whole mission at 36 V"
+  },
+  {
+   "who": "electrical",
+   "what": "voltage when full and the motors give back the most power",
+   "value": 55.09737099795821,
+   "limit": 57.0,
+   "unit": "V",
+   "ok": true,
+   "note": "into the battery; the brake resistor has nothing to do yet"
+  },
+  {
+   "who": "electrical",
+   "what": "power given back, if the battery refuses it",
+   "value": 208.89581914244653,
+   "limit": 324.9,
+   "unit": "W",
+   "ok": true,
+   "note": "the brake resistor takes this much at 57 V. Motor drivers fault at 60 V"
+  },
+  {
+   "who": "electrical",
+   "what": "energy the resistor then takes in one full run",
+   "value": 30.62286289995031,
+   "limit": 500.0,
+   "unit": "J",
+   "ok": true,
+   "note": "assumed: a 50 W resistor on an aluminium plate takes ten times its rating for a second"
+  },
+  {
+   "who": "electrical",
+   "what": "running time, driving",
+   "value": 135.01379614650102,
+   "limit": 60.0,
+   "unit": "min",
+   "ok": true,
+   "note": "177 W with computer and idle drivers; 85 % of the battery used"
+  },
+  {
+   "who": "electrical",
+   "what": "running time, standing",
+   "value": 186.60591444074095,
+   "limit": 60.0,
+   "unit": "min",
+   "ok": true,
+   "note": "128 W with computer and idle drivers; 85 % of the battery used"
+  },
+  {
+   "who": "electrical",
+   "what": "finger motors, all seven blocked",
+   "value": 9.1,
+   "limit": 11.0,
+   "unit": "A",
+   "ok": true,
+   "note": "the 6 V converter in the forearm gives 11 A, measured at 42 V in open air. With a full battery and in a closed box it is less, so this is for moments only"
+  },
+  {
+   "who": "electrical",
+   "what": "voltage lost on the way to the hand",
+   "value": 0.214557,
+   "limit": 0.30000000000000004,
+   "unit": "V",
+   "ok": true,
+   "note": "0.51 m of 18 gauge wire at 10 A"
+  },
+  {
+   "who": "embedded",
+   "what": "how full the leg's message line is",
+   "value": 63.99999999999999,
+   "limit": 75.0,
+   "unit": "%",
+   "ok": true,
+   "note": "4 motors, 500 times a second. Limit assumed: leave a quarter free"
+  },
+  {
+   "who": "embedded",
+   "what": "how full the arm's message line is",
+   "value": 51.2,
+   "limit": 75.0,
+   "unit": "%",
+   "ok": true,
+   "note": "6 motors, 250 times a second, and the hand 50 times. Limit assumed: leave a quarter free"
+  },
+  {
+   "who": "embedded",
+   "what": "from sensor to the leg's last motor",
+   "value": 3.98,
+   "limit": 4.0,
+   "unit": "ms",
+   "ok": true,
+   "note": "the simulation waits 4 ms, and passes with 12 ms and sensor noise (rates of 2 and 4 ms come on top)"
+  },
+  {
+   "who": "embedded",
+   "what": "from sensor to the arm's last motor",
+   "value": 4.619999999999999,
+   "limit": 6.0,
+   "unit": "ms",
+   "ok": true,
+   "note": "arms do not balance the robot, so this is less strict"
+  },
+  {
+   "who": "embedded",
+   "what": "USB devices",
+   "value": 4.0,
+   "limit": 4.0,
+   "unit": "",
+   "ok": true,
+   "note": "2 CAN adapters and 2 cameras. The motion sensor goes on the pin header"
+  },
+  {
+   "who": "embedded",
+   "what": "servos on the hand's own bus",
+   "value": 7.0,
+   "limit": 253.0,
+   "unit": "",
+   "ok": true,
+   "note": "1 Mbit/s bus, read 50 times a second"
+  },
+  {
+   "who": "electrical",
+   "what": "electronics tray, top",
+   "value": 86.75926829268292,
+   "limit": 100.0,
+   "unit": "% of its area",
+   "ok": true,
+   "note": "real board sizes; the lines below and the CAD check that none overlap"
+  },
+  {
+   "who": "electrical",
+   "what": "electronics tray, below",
+   "value": 75.78455284552845,
+   "limit": 100.0,
+   "unit": "% of its area",
+   "ok": true,
+   "note": "real board sizes; the lines below and the CAD check that none overlap"
+  }
+ ],
+ "cables_m": {
+  "leg": [
+   0.6025355794017478,
+   0.266017957471008,
+   0.29327585009647666,
+   0.5520757334565749
+  ],
+  "arm": [
+   0.09790688201040826,
+   0.37694279519339136,
+   0.16428845405892256,
+   0.3938261318500995,
+   0.3781507967399265,
+   0.1698608982668538
+  ],
+  "hand": [
+   0.51085
+  ]
+ },
+ "watts": {
+  "driving": 176.78193400399812,
+  "standing": 127.90591376233996
+ }
+}
