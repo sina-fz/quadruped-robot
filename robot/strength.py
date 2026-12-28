@@ -121,6 +121,7 @@ def check(p=None, verbose=True):
             rows.append(pattern(j, S, [source(x, S[0].body) for x in CARRIES[j]]))
     rows.append(pattern("neck + yoke_front", groups["neck + yoke_front", ""], [(P["sensor_head"].pos, "x", 0.5 * G5, 0.5 * G5, 0, 0)]))
     rows.append(pattern("hatch_lip_L + spine_side_L", groups["hatch_lip_L + spine_side_L", ""], [(P["battery_13s"].pos, "z", 0, 3.8 / 2 * G5, 0, 0)]))      # as if the straps were loose
+    rows.append(pattern("hand_box + fore_link", groups["hand_box + fore_link", ""], [(P["hand_box"].pos, "y", P["hand_box"].mass * 4 * G5, P["hand_box"].mass * 4 * G5, 0, 0)]))      # 20 g, because it sits next to a wheel
     bearing = [(j, p.act[j].name, *L[j][:3]) for j in MOUNTS]
     side = lambda j: math.hypot(L[j][0], L[j][1])
     tube = lambda n, j, limit=WELDED, arm=0.0: section(n, tot(j) + side(j) * arm, side(j), P[n].size[0], P[n].size[1], P[n].wall, limit)
@@ -141,12 +142,15 @@ def check(p=None, verbose=True):
     q = P["hip_ring"]; rows.append(section("hip_ring at the lug", L["hip_pitch"][2], side("hip_pitch"), 0.045, q.size[1], 0, PLAIN, " across the plate"))
     q = P["hip_flange"]; rows.append(section("hip_flange", L["hip_roll"][2] / 2, side("hip_roll"), q.size[2], q.size[0] - GROOVE, 0, PLAIN, " (half goes to the front bearing)"))
     q = P["wrist_wall"]; rows.append(section("wrist_wall", L["front_wheel"][2] + side("front_wheel") * 0.02, side("front_wheel"), q.size[0], q.size[1], 0, WELDED, " across the plate"))
-    q = P["hinge_arm"]; rows.append(section("hinge_arm", tot("wrist"), side("wrist"), q.size[0], q.size[2], 0, PLAIN))
+    q = P["hinge_arm"]; rows.append(section("hinge_arm, at the cable opening", tot("wrist"), side("wrist"), q.size[2] - 0.007, q.size[0], 0, PLAIN))       # what is left above and below the 7 mm opening
     q = P["cheek_end"]; rows.append(section("cheek_end, in its plane", side("wrist") / 2 * 0.06, side("wrist") / 2, q.size[1], q.size[0] - 0.012, 0, PLAIN, flat=True))
     # Second bearings: the moment becomes a pair of forces, one at the motor and one at the bearing.
     f = L["hip_roll"][2] / span["hip_roll"] + L["hip_roll"][0]; rows.append(dict(part="hip bearing 6202", what="15 x 35 x 11 mm", load=f"{f:.0f} N", safety=3750 / f, need=1.5))
     s = 32 * f * 0.006 / (math.pi * (.015 ** 3 - .008 ** 4 / .015)); rows.append(dict(part="hip_journal", what="15 mm pin, 8 mm bore", load=f"{s / 1e6:.0f} MPa", safety=PLAIN / s))
     f = L["wrist"][0] + L["wrist"][2] / 0.06; rows.append(dict(part="hand hinge bearing 6701", what="12 x 18 x 4 mm", load=f"{f:.0f} N", safety=500 / f, need=1.5))
+    # Can the hand hold the 1 kg that the arm is tested with? The maker measured about 10 N at each fingertip. Squeezed from two sides, friction 0.5.
+    grip = 4 * 10 * 2 * 0.5; rows.append(dict(part="grip of the hand, for a moment", what="4 fingers, 10 N each", load="1 kg held up by friction", safety=grip / 9.81))
+    rows.append(dict(part="grip of the hand, all day", what="same, finger motors at 1/4", load="1 kg held up by friction", safety=grip / 4 / 9.81, need=1.0))      # rated 1.5 of 6 kg.cm
     rows.sort(key=lambda r: r["safety"])
     bad = [r for r in rows if r["safety"] < r.get("need", GOAL)]
     if verbose:
@@ -155,14 +159,14 @@ def check(p=None, verbose=True):
         print("What the motors' own bearings must carry (RobStride gives no limit, so ask them):")
         for j, n, R, A, B in sorted(bearing, key=lambda x: -x[4]):
             print(f"  {j:12s} {n}  {R:4.0f} N sideways, {A:4.0f} N along the shaft, {B:4.0f} N.m tilting" + ("  (shared with a second bearing)" if j in ("hip_roll", "wrist") else ""))
-    print(f"strength: {len(rows)} checks, {len(bad)} below the goal (safety factor {GOAL:g}, bearings 1.5 on their static rating). Weakest: {rows[0]['part']} at {rows[0]['safety']:.1f}")
+    print(f"strength: {len(rows)} checks, {len(bad)} below the goal (safety factor {GOAL:g}, bearings 1.5 on their static rating, a grip all day 1). Weakest: {rows[0]['part']} at {rows[0]['safety']:.1f}")
     (OUT / "strength.json").write_text(json.dumps(dict(rows=rows, motor_bearings=bearing), indent=1))
     return bad
 
 
 if __name__ == "__main__":
     if "loads" in sys.argv:
-        with ProcessPoolExecutor(5) as ex:
+        with ProcessPoolExecutor(7) as ex:
             R = list(ex.map(loads, CASES))
         worst = {k: [max(r[2][k][i] for r in R) for i in range(4)] for k in R[0][2]}
         OUT.mkdir(exist_ok=True)

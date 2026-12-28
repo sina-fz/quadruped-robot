@@ -1,12 +1,14 @@
 """Simple questions about parts, answered with points: is this point in the metal? Used by the checks and by screws.py.
 
-Parts of one body are never tilted relative to each other, so boxes and cylinders along x, y, z are enough."""
+Only the small motors in the hand are tilted (rot); everything else is a box or cylinder along x, y or z."""
 from dataclasses import replace
 import numpy as np
 
 
 def reach(q):
     """Half size of a part along x, y, z."""
+    if q.rot:
+        return np.abs(np.array(q.rot).reshape(3, 3)).T @ np.array(q.size) / 2
     if q.shape == "box":
         return np.array(q.size) / 2
     return np.array([q.size[1] / 2 if c == q.axis else q.size[0] / 2 for c in "xyz"])
@@ -28,6 +30,8 @@ def cut_away(q, X, grow):
 def inside(q, X, grow=0.0):
     """Which points X are in the material of part q (made `grow` thicker on every side)."""
     D = X - np.array(q.pos)
+    if q.rot:
+        D = D @ np.array(q.rot).reshape(3, 3).T
     if q.shape == "box":
         h = np.array(q.size) / 2
         ok = (np.abs(D) <= h + grow).all(1)

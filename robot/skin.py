@@ -9,7 +9,7 @@ import math, struct
 from dataclasses import dataclass
 import numpy as np
 from scipy.interpolate import PchipInterpolator
-from params import Params
+from params import HAND_BOARD, SERVO, Params, hand_parts
 from screws import motor_screws, parts_of, plate_screws
 
 DENSITY = 1150.0      # kg/m^3, printed nylon with carbon fibre
@@ -22,7 +22,26 @@ MATERIALS = {         # name: (rgba, extra attributes)
     "visor": (".015 .017 .022 1", 'specular=".9" shininess=".95" roughness=".12" metallic="0"'),
     "accent": (".96 .40 .07 1", 'specular=".4" shininess=".5" roughness=".45" metallic="0"'),
     "glow": (".55 .93 1 1", 'emission="1" roughness=".5" metallic="0"'),
+    "servo": (".80 .13 .13 1", 'specular=".4" shininess=".4" roughness=".5" metallic="0"'),
+    "board": (".06 .42 .24 1", 'specular=".3" shininess=".3" roughness=".6" metallic="0"'),
+    "smoke": (".24 .27 .32 .52", 'specular=".6" shininess=".7" roughness=".25" metallic="0"'),
+    "ghost": (".70 .76 .84 .13", 'specular=".2" shininess=".3" roughness=".6" metallic="0"'),              # the covers and brackets in the see-through view
 }
+
+
+# Joints of each finger in the maker's jointed model, mm, from the base to the tip, and how thick each piece is, m. The thumb is folded across the palm.
+FINGERS = {
+    "index": (((-30.6, -3.0, 105.4), (-32.8, -3.6, 148.4), (-34.0, -4.4, 170.3), (-34.8, -5.0, 190.6)), (.0088, .0080, .0070)),
+    "middle": (((-7.5, -2.0, 106.0), (-7.5, -2.6, 149.0), (-7.5, -3.4, 171.0), (-7.5, -4.0, 190.9)), (.0084, .0078, .0070)),
+    "ring": (((15.6, -3.0, 105.4), (17.8, -3.6, 148.4), (19.0, -4.4, 170.3), (19.8, -5.0, 190.6)), (.0088, .0080, .0070)),
+    "little": (((38.8, -5.0, 92.4), (42.8, -6.4, 135.2), (45.2, -7.2, 157.0), (46.2, -8.0, 176.0)), (.0086, .0078, .0068)),
+    "thumb": (((-30.0, -14.0, 25.4), (-47.9, -11.0, 28.5), (-54.8, -15.5, 63.4), (-27.2, -24.0, 66.0), (-9.5, -25.5, 50.0)), (.0095, .0090, .0085, .0078)),
+}
+
+# The thumb of the same model when it is open, and when the hand is closed around something. Fingers: how far each joint then curls, degrees.
+THUMB = {"open": ((-28.1, -14.5, 25.4), (-39.2, -31.6, 25.3), (-50.9, -62.2, 40.0), (-58.2, -87.2, 54.9), (-66.4, -114.3, 70.7)),
+         "closed": ((-28.1, -14.5, 25.4), (-29.4, -34.5, 21.8), (-17.3, -63.5, 39.4), (-1.4, -74.2, 62.4), (16.9, -70.2, 88.8))}
+CURL = (70, 65, 40)
 
 
 @dataclass
@@ -274,25 +293,73 @@ def _wheel(p, y_out):
 
 
 def _hand(p):
-    """Four fingers and a thumb inside the hand envelope. Palm faces the body, so palms face each other when standing."""
-    z0 = -p.hand_adapter
-    X, Y = p.hand_fx, p.hand_flange_y                          # centre of the mounting flange
-    palm = loft("z", [(z0 - .098, X, Y + .003, .045, .0165), (z0 - .060, X, Y, .0465, .0225), (z0 - .015, X, Y, .040, .0235), (z0 - .0002, X, Y, .027, .0235)],
-                caps=(.010, .004), n=3.2, rings=12)
-    seg, tip = [], []
-    for i, x in enumerate((-.0345, -.0115, .0115, .0345)):
-        L = np.array([(.036, .026, .020), (.040, .029, .021), (.041, .030, .021), (.037, .027, .020)][i])
-        L = L * (p.hand_len - .094 - .012) / 0.092
-        pt, ang = np.array([X + x, Y + .004, z0 - .092]), 0.0
-        for j, (l, r) in enumerate(zip(L, (.0092, .0086, .0078))):
-            ang += (.05, .13, .16)[j]
-            nx = pt + l * np.array([0, -math.sin(ang), -math.cos(ang)])
-            (tip if j == 2 else seg).append(rod(pt, nx, r, r * .93))
-            pt = nx
-    a, b, c, e = (np.array([X + x, Y + y, z0 + z]) for x, y, z in ((.040, -.008, -.030), (.0535, -.014, -.056), (.0500, -.0215, -.086), (.0400, -.0245, -.108)))
-    seg += [rod(a, b, .0100), rod(b, c, .0088)]; tip.append(rod(c, e, .0082, .0074))
-    return [Cover("palm", "dark", *palm), Cover("fingers", "metal", *merge(*seg)), Cover("fingertips", "accent", *merge(*tip)),
-            Cover("knuckles", "accent", *loft("x", [(X - .030, Y - .0215, z0 - .050, .0035, .010), (X + .030, Y - .0215, z0 - .050, .0035, .010)], caps=(.003, .003), rings=4))]
+    """The Aero Hand Open at its real size: outline, finger joints and the folded thumb follow the maker's CAD and jointed model, drawn with simple
+    shapes of our own. The palm is drawn see-through on purpose, so you can see the seven motors and the cables that pull the fingers."""
+    at = lambda u: np.array([p.hand_fx - u[0] / 1000, p.hand_flange_y + u[1] / 1000, -p.hand_adapter - u[2] / 1000])      # maker's frame: across, back of the hand, up to the fingertips
+    out = []
+    for z, x0, x1, y0, y1 in ((0, -40.5, 39.5, -26.9, 25.8), (20, -46.3, 44.4, -26.9, 25.6), (40, -46.9, 46.5, -26.1, 25), (60, -45.5, 47.3, -23.1, 23.5), (80, -43.4, 47.6, -19.6, 22.6), (95, -40.5, 41.9, -14.1, 21.1), (107, -38, 24, -8, 14)):
+        c = at(((x0 + x1) / 2, (y0 + y1) / 2, z))
+        out.append((c[2], c[0], c[1], (x1 - x0) / 2000, (y1 - y0) / 2000))
+    palm = loft("z", out, caps=(.006, .003), n=5, rings=14)
+    # Motors, board and cables.
+    parts = {q.name: q for q in hand_parts(p)}
+    box, spools, cables = [], [], []
+    for n, q in parts.items():
+        if n == "hand_board":
+            continue
+        R = np.array(q.rot).reshape(3, 3)
+        put = lambda size, c: (brick(size, (0, 0, 0))[0] @ R + np.array(q.pos) + np.array(c) @ R, brick(size, (0, 0, 0))[1])
+        box += [put(q.size, (0, 0, 0)), put((q.size[0] - .001, SERVO["ears"], .0016), (0, 0, .0065))]
+        a = np.array(q.pos) + np.array((0, SERVO["shaft"], q.size[2] / 2 - .0005)) @ R
+        spools.append(rod(a, a + R[2] * .0045, SERVO["spool"] / 2 * .8, k=14))
+        parts[n] = a + R[2] * .004
+    for n in FINGERS:
+        if f"servo_{n}" in parts:
+            cables.append(rod(parts[f"servo_{n}"], at(FINGERS[n][0][0]), .0008, k=8))
+    for n, u in (("servo_thumb_1", 1), ("servo_thumb_2", 1), ("servo_thumb_swing", 0)):
+        cables.append(rod(parts[n], at(FINGERS["thumb"][0][u]), .0008, k=8))
+    return [Cover("hand_motors", "servo", *merge(*box)), Cover("spools", "alu", *merge(*spools)),
+            Cover("tendons", "accent", *merge(*cables)), Cover("hand_circuit", "board", *brick(HAND_BOARD[1], parts["hand_board"].pos)), Cover("palm", "smoke", *palm)]
+
+
+def finger_covers():
+    """One shape per finger piece, hanging down from its own joint."""
+    res = {}
+    for n, (pts, r) in FINGERS.items():
+        X = np.array(pts) / 1000
+        for j in range(len(X) - 1):
+            res[f"{n}_{j}"] = Cover(f"{n}_{j}", "accent" if j == len(X) - 2 else "metal", *rod((0, 0, 0), (0, 0, -np.linalg.norm(X[j + 1] - X[j])), r[j], r[j] * .94))
+    return res
+
+
+def finger_pose(p, x):
+    """Where every finger piece is, in the hand's frame: piece -> (joint, quaternion). x: 0 = folded away, 1 = open, 2 = closed.
+    This is only drawn. The physics keeps the hand as one block, so nothing here grips or pushes."""
+    flip = np.array([-1, 1, -1.0]); res = {}
+    unit = lambda v: v / np.linalg.norm(v, axis=-1, keepdims=True)
+    dirs = lambda pts: unit(np.diff(np.array(pts, float), axis=0)) * flip
+    for n, (pts, r) in FINGERS.items():
+        X = np.array(pts, float) * flip / 1000; long = np.linalg.norm(np.diff(X, axis=0), axis=1); D = dirs(pts)
+        if n == "thumb":
+            a, b = (D, dirs(THUMB["open"])) if x < 1 else (dirs(THUMB["open"]), dirs(THUMB["closed"]))
+            f = x if x < 1 else x - 1
+            D = unit(a * (1 - f) + b * f)
+        else:
+            t = np.radians(np.cumsum(CURL)) * max(0.0, x - 1); c, s = np.cos(t), np.sin(t)
+            D = np.stack([D[:, 0], D[:, 1] * c + D[:, 2] * s, -D[:, 1] * s + D[:, 2] * c], 1)            # turns about the hand's width, towards the palm side
+        at = np.array([p.hand_fx, p.hand_flange_y, -p.hand_adapter]) + X[0]
+        for j, (d, l) in enumerate(zip(D, long)):
+            q = np.array([1 - d[2], d[1], -d[0], 0.0])                                                      # the shortest turn from straight down to d
+            res[f"{n}_{j}"] = (at, q / np.linalg.norm(q)); at = at + d * l
+    return res
+
+
+def pose_fingers(m, p, x):
+    """Move the drawn fingers of both hands in a model that was loaded with look=True."""
+    for n, (at, q) in finger_pose(p, x).items():
+        for s, sy in (("L", 1), ("R", -1)):
+            b = m.body(f"{n}_{s}").id
+            m.body_pos[b] = at * (1, sy, 1); m.body_quat[b] = q * (1, sy, 1, sy)
 
 
 def covers(p=Params()):

@@ -112,9 +112,67 @@ class Part:
     holes: tuple = ()   # round holes through a plate: (how far off-centre on its two other axes, diameter)
     cuts: tuple = ()    # what is cut out of it: (axis, centre, diameter, length, diameter of the core that stays) or ("box", centre, sizes)
     cap: tuple = ()     # motors: (diameter of the rear cover, its length, which end it is on)
+    rot: tuple = ()     # small motors in the hand sit tilted: the box's own x, y, z directions, one after the other
 
 
 ALU, STEEL = 2700.0, 7800.0      # kg/m^3
+
+
+# ---- the electronics in the body --------------------------------------------------------------------------------------
+# On an aluminium tray behind the battery: (size, place of its corner on the tray, on top or below, kg). mm. Sizes marked * are from the makers.
+TRAY = (.123, .100, .002)
+BOARDS = {
+    "computer": ((103, 90.5, 35), (10, 4.7), "below", .18),            # * Jetson Orin Nano Super kit, with its fan and feet
+    "contactor": ((81, 37, 33), (0, 62.5), "top", .198),               # * Albright SW60B: the switch that the stop button opens
+    "brake_resistor": ((72.5, 29.7, 14.8), (0, .5), "top", .06),       # * 10 ohm, 50 W, bolted to the tray to get rid of its heat
+    "can_adapter_1": ((60, 14, 30), (0, 31.5), "top", .025),           # two CAN buses each. Standing on edge. Size assumed
+    "can_adapter_2": ((60, 14, 30), (0, 46.5), "top", .025),
+    "converter_12v": ((9.1, 25.4, 25.4), (66, 33), "top", .007),       # * Pololu D42V55F12: feeds the computer and cameras
+    "power_board": ((38, 95, 25), (84, 2.5), "top", .240),             # fuse per limb, soft start, brake switch, and the wires in the box. Size assumed
+}
+
+
+# ---- the motors inside the hand --------------------------------------------------------------------------------------
+# The Aero Hand Open has seven small servos in its palm, Feetech HLS3606M. Six wind up a cable that curls a finger, like a tendon; the seventh
+# swings the thumb through a short link. Where each one sits was measured in the maker's CAD: (centre, direction of its thin side,
+# direction of its long side), mm, in the maker's frame: x across the palm, y towards the back of the hand, z towards the fingertips.
+# The shaft comes out along thin x long, `shaft` off-centre. Body size and weight: the listing of the near-identical HL-3606.
+SERVO = dict(name="Feetech HLS3606M", size=(.012, .0230, .0275), ears=.0320, high=.0326, shaft=.0057, mass=.0206, price_usd=30, stall=.59, spool=.009)
+HAND_SERVOS = {
+    "servo_index": ((-12.27, 1.49, -37.38), (.998, .035, .052), (-.033, .999, -.040)),
+    "servo_middle": ((9.00, 2.29, -37.32), (1, 0, 0), (0, .999, -.040)),
+    "servo_ring": ((30.24, .86, -38.32), (.998, -.035, -.052), (.033, .999, -.040)),
+    "servo_little": ((22.11, 1.31, -61.36), (-.104, .007, -.995), (.030, 1.0, .004)),
+    "servo_thumb_1": ((-25.89, 3.20, -57.26), (-.998, -.033, -.052), (-.035, .999, .038)),
+    "servo_thumb_2": ((-5.73, 6.86, -72.70), (-.939, .039, .342), (.050, .999, .024)),
+    "servo_thumb_swing": ((7.97, -15.99, -78.01), (-.049, -.999, .018), (-.924, .052, .379)),
+}
+HAND_BOARD = ((20.5, 1.1, -98.8), (.041, .043, .0016), .012)     # the hand's circuit board: centre, size, kg
+HAND_KG = 0.39                                                   # the whole hand, from the maker
+
+
+def in_hand(p, v, turn_only=False):
+    """From the maker's frame (mm) to the robot's hand body (m). The hand hangs with its back to the wheel."""
+    a = (-v[0], v[1], -v[2])
+    return a if turn_only else (p.hand_fx + (a[0] + 7.5) / 1000, p.hand_flange_y + a[1] / 1000, -p.hand_adapter + (a[2] - 106.0) / 1000)
+
+
+def hand_parts(p):
+    """The seven motors and the board inside the palm."""
+    res = []
+    for n, (c, thin, long) in HAND_SERVOS.items():
+        x, y = (_unit(in_hand(p, v, True)) for v in (thin, long))
+        y = _unit(tuple(b - sum(i * j for i, j in zip(x, y)) * a for a, b in zip(x, y)))
+        z = (x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0])
+        back = (SERVO["high"] - SERVO["size"][2]) / 2                                             # the measured centre includes the shaft
+        res.append(Part(n, "box", SERVO["size"], tuple(a - back * b for a, b in zip(in_hand(p, c), z)), SERVO["mass"], kind="servo", collide=False, rot=(*x, *y, *z)))
+    c, size, kg = HAND_BOARD
+    return res + [Part("hand_board", "box", size, in_hand(p, c), kg, kind="servo", collide=False)]
+
+
+def _unit(v):
+    n = math.sqrt(sum(a * a for a in v))
+    return tuple(a / n for a in v)
 
 
 def metal(name, shape, size, pos, axis="z", bore=0.0, wall=0.0, fill=1.0, collide=True, along="z", extra=0.0, rho=ALU, holes=()):
@@ -229,6 +287,9 @@ ONE_PIECE = {
     "hand_slot": ("tray_side", "tray_back", "tray_cheek", "cheek_end", "cheek_boss"),
     "hand_hinge": ("hinge_disc", "hinge_arm", "hinge_rib_1", "hinge_rib_2", "hinge_pin", "hand_shelf"),
     "rear_hub": ("rear_web", "rear_web_rim"), "front_hub": ("front_web", "front_web_rim"),
+    "electronics": ("electronics_tray", *BOARDS), "stop_button": ("stop_head", "stop_body"),
+    "hand_cable": tuple(f"hand_cable_{i}" for i in range(1, 9)),
+    "hand": ("hand", *HAND_SERVOS, "hand_board"),                                                     # bought as one
 }
 
 
@@ -252,15 +313,19 @@ class Fix:
 SCREWED = {
     ("front_plate", "yoke_back"): Fix(8, .005), ("shoulder_plate_L", "shoulder_yoke"): Fix(4, .005), ("neck", "yoke_front"): Fix(4, .004, .034),
     ("hip_block_L", "hip_front_plate"): Fix(4, .005, at=((.019, -.018), (.019, .018), (.031, -.018), (.031, .018))),
+    ("imu", "spine_top"): Fix(2, .003, at=((.2025 - .0095, .036), (.2025 + .0095, .036))),
     ("hatch_lip_L", "spine_side_L"): Fix(8, .003, at=tuple((.020 + .0455 * i, -.0295) for i in range(8)), sunk=True),
     ("shell_back_L", "spine_side_L"): Fix(4, .003), ("shell_front_L", "hatch_lip_L"): Fix(4, .003, at=tuple((.100 + .070 * i, -.0205) for i in range(4)), nut=True),
     ("knee_spacer", "shank_link"): Fix(4, .005), ("elbow_spacer", "fore_link"): Fix(4, .005),
     ("tray_side", "fore_link"): Fix(6, .003, nut=True), ("hand_plate", "hand"): Fix(4, .003, .038, sunk=True),
     ("hand_shelf", "hand_plate"): Fix(4, .004, at=((-.037, -.074), (-.037, -.0395), (-.0145, -.074), (-.0145, -.0395))),
+    ("cable_cap", "cheek_boss"): Fix(2, .003, at=((0, -.28 + .0125), (0, -.28 - .0125))), ("hand_box", "fore_link"): Fix(4, .003, nut=True),
     ("rear_web_rim", "rear_wheel"): Fix(8, .004), ("front_web_rim", "front_wheel"): Fix(8, .004),
 }
 PRESSED = (("hip_boss_L", "hip_bearing_L"), ("hip_boss_R", "hip_bearing_R"), ("cheek_boss", "hinge_bearing"))
-STRAPPED = (("spine_side_L", "battery_13s"), ("spine_side_L", "compute_power_can"), ("spine_top", "wiring"))      # on foam pads
+STRAPPED = (("spine_side_L", "battery_13s"), ("spine_side_L", "electronics_tray"), ("spine_top", "wiring"),        # on foam pads
+            ("shell_back_plate", "stop_head"),                                                                   # held by its own nut
+            *((held, f"hand_cable_{i}") for i, held in enumerate(("fore_link", "fore_link", "tray_side", "tray_back", "tray_cheek", "cheek_end"), 1)), ("fore_link", "hand_cable_8"))      # clipped down
 # Joints whose load would bend the motor too much: a pin on the turning part runs in a second bearing on the other side.
 SECOND_BEARING = {"hip_roll": ("hip_journal", "hip_bearing_L"), "wrist": ("hinge_pin", "hinge_bearing")}
 
@@ -284,6 +349,9 @@ def bodies(p: Params):
     top = 0.055                                        # top of the spine frame
     ys, sl, sx = 0.055, tl - 0.085, 0.012 + (tl - 0.085) / 2      # spine: half width, length, centre
     LR = (("L", 1), ("R", -1))
+    x_tr, z_tr = tl - 0.1395, 0.0085                   # electronics tray
+    x_st = 0.2025                                      # stop button, in the gap between battery and electronics
+    stop = ("z", (x_st, 0, 0.060), 0.031, 0.040, 0)    # the hole for it
 
     def shell(n, z_plate, z0, z1, y):
         """One half of the printed shell: a flat plate and two sides."""
@@ -293,7 +361,7 @@ def bodies(p: Params):
 
     trunk = [
         # Battery and electronics sit in an aluminium channel. A hatch on the belly closes it: 16 screws and both can come out.
-        metal("spine_top", "box", (sl, 2 * ys, 0.004), (sx, 0, top - 0.002), fill=0.85),
+        replace(metal("spine_top", "box", (sl, 2 * ys, 0.004), (sx, 0, top - 0.002), fill=0.85), cuts=(stop,)),
         *(metal(f"spine_side_{s}", "box", (sl, 0.004, 0.086), (sx, sy * (ys - 0.002), 0.008), fill=0.85) for s, sy in LR),
         metal("front_plate", "box", (0.008, 2 * ys, 0.09), (tl - 0.069, 0, 0.01), fill=0.8),                    # closes the end; the shoulders screw to it
         metal("hatch_plate", "box", (sl, 2 * ys + 0.004, 0.002), (sx, 0, -0.036)),
@@ -315,10 +383,16 @@ def bodies(p: Params):
         *(metal(f"hip_boss_{s}", "cyl", (0.051, 0.012), (-0.004, sy * y_hr, 0), "x", bore=0.035, collide=False) for s, sy in LR),
         *(metal(f"hip_bearing_{s}", "cyl", (0.035, 0.011), (-0.004, sy * y_hr, 0), "x", bore=0.015, collide=False, rho=STEEL, fill=0.7) for s, sy in LR),   # 6202
         # Printed shell in two halves, because a closed one would not go over the shoulders. fill 1.6 stands for its ribs.
-        *shell("back", 0.074, -0.014, 0.0735, ys), *shell("front", -0.0545, -0.054, -0.015, ys + 0.002),
+        *(replace(q, cuts=(stop,)) if q.name == "shell_back_plate" else q for q in shell("back", 0.074, -0.014, 0.0735, ys)), *shell("front", -0.0545, -0.054, -0.015, ys + 0.002),
         Part("battery_13s", "box", (0.172, 0.100, 0.078), (p.battery_x, 0, 0.01), 2.90, kind="electronics", collide=False),
-        Part("compute_power_can", "box", (0.123, 0.100, 0.075), (tl - 0.1435, 0, 0.01), 0.90, kind="electronics", collide=False),
-        Part("wiring", "box", (tl * 0.65, 0.10, 0.014), (tl / 2, 0, 0.0635), 0.80, kind="electronics", collide=False),
+        metal("electronics_tray", "box", TRAY, (x_tr, 0, z_tr), collide=False),
+        *(Part(n, "box", tuple(v / 1000 for v in size), (x_tr - TRAY[0] / 2 + (u + size[0] / 2) / 1000, -TRAY[1] / 2 + (v_ + size[1] / 2) / 1000, z_tr + (1 if side == "top" else -1) * (TRAY[2] + size[2] / 1000) / 2),
+               kg, kind="electronics", collide=False) for n, (size, (u, v_), side, kg) in BOARDS.items()),
+        Part("imu", "box", (0.028, 0.022, 0.008), (x_st, 0.036, top - 0.008), 0.015, kind="electronics", collide=False),                    # motion sensor, bolted to the frame
+        # Emergency stop: on the back, in reach both on four wheels and standing. It opens the contactor.
+        Part("stop_head", "cyl", (0.040, 0.026), (x_st, 0, 0.0750 + 0.013), 0.03, kind="stop", collide=False),
+        Part("stop_body", "cyl", (0.029, 0.045), (x_st, 0, 0.0751 - 0.0225), 0.04, kind="stop", collide=False),
+        replace(Part("wiring", "box", (tl * 0.65, 0.10, 0.014), (tl / 2, 0, 0.0635), 0.80, kind="electronics", collide=False), cuts=(stop,)),
         # The head is a box that is open at the front until the visor goes on. Its four screws go in through that opening.
         metal("neck", "cyl", (0.050, 0.004), (tl + 0.058, 0, 0.013), "x", bore=0.018, collide=False),
         metal("head_back", "box", (0.003, 0.114, 0.084), (tl + 0.0615, 0, 0.02), fill=0.6, collide=False),
@@ -434,18 +508,36 @@ def bodies(p: Params):
             metal("tray_back", "box", (t, -0.018 - y_ch + t, zl), (x_tray - t / 2, (-0.018 + y_ch - t) / 2, zc), fill=0.6),
             metal("tray_cheek", "box", (0.022 - x_tray, t, zl), ((0.022 + x_tray) / 2, y_ch - t / 2, zc), fill=0.6),
             metal("cheek_end", "box", (0.036, t, 0.058), (0, y_ch - t / 2, -L + 0.0110), fill=0.85),
-            metal("cheek_boss", "cyl", (0.028, 0.005), (0, y_ch - 0.0025, -L), "y", bore=0.018, collide=False),
+            metal("cheek_boss", "cyl", (0.032, 0.005), (0, y_ch - 0.0025, -L), "y", bore=0.018, collide=False),
+            # The hand's three wires turn into the hollow hinge pin under this printed cap. They only twist there, they never bend back and forth.
+            replace(metal("cable_cap", "cyl", (0.032, 0.0085), (0, y_ch - 0.00925, -L), "y", rho=1250.0, collide=False),
+                    cuts=(("y", (0, y_ch - 0.0085, -L), 0.018, 0.0072, 0), ("box", (-0.0125, y_ch - 0.0070, -L + 0.006), (0.012, 0.0042, 0.022)))),
+            # Everything the hand needs from the robot: 48 to 6 volt converter, controller and CAN chip, on the outside of the forearm tube under the cover.
+            Part("hand_box", "box", (0.036, 0.020, 0.066), (0, 0.028, -0.1275), 0.060, kind="electronics", collide=False),
+            # Its three wires: down the forearm tube, round the back of the slot, and into the cap on the hinge.
+            *(Part(f"hand_cable_{i}", "box", s_, c_, 0.002, kind="cable", collide=False) for i, (s_, c_) in enumerate((
+                ((0.007, 0.0024, 0.0785), (-0.0140, 0.0192, -L + 0.0805)),
+                ((0.0024, 0.0372, 0.007), (-0.0237, 0.0018, -L + 0.0447)),
+                ((-x_tray - 0.0225 + 0.0024 + t, 0.0024, 0.007), ((x_tray - t - 0.0024 - 0.0225) / 2, -0.0168, -L + 0.0447)),
+                ((0.0024, -0.018 + 0.0024 - y_ch + t + 0.0024, 0.007), (x_tray - t - 0.0012, (-0.018 + 0.0024 + y_ch - t - 0.0024) / 2, -L + 0.0447)),
+                ((-x_tray + t + 0.0024 - 0.0095, 0.0024, 0.007), ((x_tray - t - 0.0024 - 0.0095) / 2, y_ch - t - 0.0012, -L + 0.0447)),
+                ((0.007, 0.0034, 0.0262), (-0.0130, y_ch - t - 0.0017, -L + 0.0295)),
+                ((0.007, 0.0040, 0.0325), (-0.0145, y_ch - t - 0.0050, -L + 0.01375)),
+                ((0.0144, 0.0024, 0.007), (-0.0177, 0.0192, -L + 0.0447))), 1)),
             metal("hinge_bearing", "cyl", (0.018, 0.004), (0, y_ch - t - 0.0005, -L), "y", bore=0.012, collide=False, rho=STEEL, fill=0.7)]),   # 6701
         "hand": ("fore", "wrist", "y", (0, 0, -L), [
             # The hinge bracket: disc on the motor, arm across, pin in the cheek bearing, and a shelf the hand bolts to.
             metal("hinge_disc", "cyl", (0.041, 0.006), (0, -w - 0.003, 0), "y", collide=False),
             # The arm is one block with a channel under it: the channel lets a screwdriver reach the sixth disc screw.
-            metal("hinge_arm", "box", (0.016, arm, 0.021), (0, y_ch + 0.003 + arm / 2, 0), collide=False),
+            # Its other hole is for the wires: in through the pin, out at the side, through the shelf and the plate into the open base of the hand.
+            replace(metal("hinge_arm", "box", (0.016, arm, 0.021), (0, y_ch + 0.003 + arm / 2, 0), collide=False),
+                    cuts=(("y", (0, (y_ch + hf) / 2, 0), 0.007, hf - y_ch + 0.007, 0), ("box", (-0.005, hf, 0), (0.0101, 0.007, 0.007)))),
             *(metal(f"hinge_rib_{i}", "box", (0.0045, arm, 0.0065), (x, y_ch + 0.003 + arm / 2, -0.01375), collide=False) for i, x in ((1, -0.00575), (2, 0.00575))),
             metal("hinge_pin", "cyl", (0.012, 0.0075), (0, y_ch + 0.003 - 0.00375, 0), "y", bore=0.007, collide=False),   # hollow, for the hand's cable
-            metal("hand_shelf", "box", (0.052, 0.050, 0.004), (p.hand_fx, hf, -p.hand_adapter + 0.006), fill=0.8, collide=False),
-            metal("hand_plate", "box", (0.052, 0.050, 0.004), (p.hand_fx, hf, -p.hand_adapter + 0.002), fill=0.8, collide=False),       # screwed to the hand first
-            Part("hand", "box", (p.hand_w, p.hand_t, p.hand_len), (p.hand_x, y_hc, -p.hand_adapter - p.hand_len / 2), 0.39 + p.payload, kind="hand")]),
+            metal("hand_shelf", "box", (0.052, 0.050, 0.004), (p.hand_fx, hf, -p.hand_adapter + 0.006), fill=0.8, collide=False, holes=((0, 0, 0.012),)),
+            metal("hand_plate", "box", (0.052, 0.050, 0.004), (p.hand_fx, hf, -p.hand_adapter + 0.002), fill=0.8, collide=False, holes=((0, 0, 0.012),)),       # screwed to the hand first
+            Part("hand", "box", (p.hand_w, p.hand_t, p.hand_len), (p.hand_x, y_hc, -p.hand_adapter - p.hand_len / 2),
+                 HAND_KG - 7 * SERVO["mass"] - HAND_BOARD[2] + p.payload, kind="hand"), *hand_parts(p)]),
         "fwheel": ("fore", "front_wheel", "y", (0, y_wf, -L), [
             *wheel("front")]),
     }

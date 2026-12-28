@@ -52,15 +52,20 @@ STEPS = [
     ("Slide the wheel over its motor", "fwheel:front_wheel", [Y], ["front_wheel out"]),
     ("Screw the hinge onto the hinge motor", "hand:hand_hinge", [-Y], ["wrist out"]),
     ("Slide the hand slot over the free end of the hinge and screw it to the forearm", "fore:hand_slot", [-Y], ["tray_side + fore_link", "press hinge_pin"]),
+    ("Screw the hand's power box to the outside of the forearm", "fore:hand_box", [Y], ["hand_box + fore_link"]),
+    ("Lay the hand's three wires down the forearm and round the back of the slot, and clip them down", "fore:hand_cable", [-X], [f"strap hand_cable_{i}" for i in (1, 8, 2, 3, 4, 5, 6)]),
+    ("Pull the three wires for the hand through the hinge pin and close the cable cap", "fore:cable_cap", [-Y], ["cable_cap + cheek_boss"]),
     ("Screw the adapter plate to the hand", "hand:hand_plate", [Z], ["hand_plate + hand"]),
     ("Screw the hand to the hinge", "hand:hand", [-Z], ["hand_shelf + hand_plate"]),
     ("Screw the forearm to the elbow arm", "fore:forearm", [-Y], ["elbow_spacer + fore_link"]),
     ("Hang the arm on the shoulder", "shroll:arm_bracket", [X], ["sh_roll out"]),
     # body
+    ("Screw the motion sensor under the back plate", "trunk:imu", [-Z], ["imu + spine_top"]),
     ("Strap in the battery", "trunk:battery_13s", [-Z], ["strap battery_13s"]),
-    ("Strap in the computer and power boards", "trunk:compute_power_can", [-Z], ["strap compute_power_can"]),
+    ("Strap in the tray with the computer and the power boards", "trunk:electronics", [-Z], ["strap electronics_tray"]),
     ("Close the hatch", "trunk:hatch", [-Z], ["hatch_lip_L + spine_side_L"]),
     ("Lay the wiring along the back", "trunk:wiring", [Z], ["strap wiring"]),
+    ("Put the stop button through the back half of the shell and tighten its nut", "trunk:stop_button", [Z], ["strap stop_head"]),
     ("Screw on the back half of the shell", "trunk:shell_back", [Z], ["shell_back_L + spine_side_L"]),
     ("Screw on the front half of the shell", "trunk:shell_front", [-Z], ["shell_front_L + hatch_lip_L"]),
     ("Screw on the head, through its open front", "trunk:head", [X], ["neck + yoke_front"]),
@@ -128,7 +133,7 @@ class Shop:
 
     def slide(self, A, B, path):
         """Move the parts A out along the path. Returns what they run into."""
-        hit, start = {}, np.zeros(3)
+        hit, start, cloud = {}, np.zeros(3), {}
         for leg in path:
             L = np.linalg.norm(leg); L = FAR if abs(L - 1) < 1e-9 else L
             u = leg / np.linalg.norm(leg)
@@ -137,13 +142,17 @@ class Shop:
             for a in A:
                 Pa, Ra = points(a), reach(a)
                 for b in B:
-                    Rb, Pb = reach(b), None
+                    Rb = reach(b)
                     for d in D:
                         gap = np.abs(np.array(a.pos) + d - np.array(b.pos)) - Ra - Rb
                         if gap.max() > -.0004:
                             continue
-                        Pb = points(b) if Pb is None else Pb
-                        n = inside(b, Pa + d, -.0004).sum() + inside(a, Pb - d, -.0004).sum()
+                        if id(b) not in cloud:
+                            cloud[id(b)] = points(b)
+                        n = 0
+                        for q, X, R in ((b, Pa + d, Rb), (a, cloud[id(b)] - d, Ra)):            # only the points near the other part can hit it
+                            X = X[(np.abs(X - q.pos) <= R).all(1)]
+                            n += inside(q, X, -.0004).sum() if len(X) else 0
                         if n:
                             hit[a.name, b.name] = max(hit.get((a.name, b.name), 0), int(n))
         return hit

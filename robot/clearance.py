@@ -2,6 +2,7 @@
 
 run():        every pair of parts on different bodies through the full stand-up. 3 mm, or 1.5 mm between neighbours on one joint.
 run_ranges(): every joint through its whole range, one at a time, against the parts around it. This is what makes the joint limits real.
+run_fingers(): the opening thumb and the fingers against the rest of the robot.
 run_covers(): the same for the covers in skin.py.
 Parts bolted together on one body are checked by connected.py instead."""
 import math, sys
@@ -16,14 +17,14 @@ from shapes import inside, reach
 # Contact that is meant: a motor and what it turns, a pin and its bearing, and a wheel that spins around its own motor.
 MATED = {frozenset(x) for x in
          [(m.motor.removesuffix("_L"), m.turns) for m in MOUNTS.values()] + [(a, b.removesuffix("_L")) for a, b in SECOND_BEARING.values()] +
-         [("hip_journal", "hip_front_plate"), ("hip_journal", "hip_boss"), ("hip_journal", "hip_block"), ("hinge_pin", "cheek_boss"), ("hinge_pin", "cheek_end")] +     # around the bearings
+         [("hip_journal", "hip_front_plate"), ("hip_journal", "hip_boss"), ("hip_journal", "hip_block"), ("hinge_pin", "cheek_boss"), ("hinge_pin", "cheek_end"), ("hinge_pin", "cable_cap")] +     # around the bearings
          [("hinge_disc", "wrist_housing"), ("hip_roll_motor", "hip_lug"), ("hip_pitch_motor", "thigh_link")] +       # turns inside the sleeve; and beside a housing that is 2.5 or 3.5 mm lower than its turning face
          [(f"{w}_{a}", f"{w}_{b}") for w in ("rear", "front") for a in ("hub_motor", "hub_ring", "hub_plug") for b in ("wheel", "web", "web_rim")]}       # inside the hollow wheel: in_wheel() checks those
 
 
 def _pairs(P):
     m = P.m
-    geoms = [g for g in range(m.ngeom) if m.geom_bodyid[g]]
+    geoms = [g for g in range(m.ngeom) if m.geom_bodyid[g] and ":servo_" not in m.geom(g).name and "hand_board" not in m.geom(g).name]      # those sit inside the hand
     names = {g: m.geom(g).name for g in geoms}
     part = lambda g: names[g].split(":")[1].removesuffix(".cap").removesuffix("_L").removesuffix("_R")
     body = lambda g: m.geom_bodyid[g]
@@ -113,6 +114,27 @@ def run_ranges(P=None, step=5.0, need=0.0015, verbose=True):
     return bad
 
 
+def run_fingers(need=0.003, verbose=True):
+    """The thumb swings out of the hand's envelope once the hand is out. Does it, or a finger, reach any other part of the robot?"""
+    from mjcf import load
+    from skin import pose_fingers
+    P = Planner(); m = load(look=True, scene=False); d = mujoco.MjData(m); ft = np.zeros(6); worst = (9,)
+    pitch, q = P.rise(1.0); P.set_pose(pitch, {**q, "wrist": 0.0})
+    mine = [g for g in range(m.ngeom) if m.geom(g).name.endswith("_L:skin_finger")]
+    rest = [g for g in range(m.ngeom) if m.geom_group[g] == 3 and m.geom_bodyid[g] and not m.body(m.geom_bodyid[g]).name.startswith("hand")]
+    for x in np.linspace(0, 2, 21):
+        pose_fingers(m, P.p, x); d.qpos[:] = P.d.qpos; mujoco.mj_forward(m, d)
+        for a in mine:
+            for b in rest:
+                if np.linalg.norm(d.geom_xpos[a] - d.geom_xpos[b]) - m.geom_rbound[a] - m.geom_rbound[b] < .05:
+                    r = mujoco.mj_geomDistance(m, d, a, b, .05, ft)
+                    worst = min(worst, (r, m.geom(a).name.split(":")[0], m.geom(b).name, round(float(x), 1)))
+    ok = worst[0] >= need
+    if verbose:
+        print("fingers:", f"{'clear' if ok else 'TOO CLOSE'}, nearest {worst[0] * 1000:.0f} mm: {worst[1]} <-> {worst[2]} (0 folded, 1 open, 2 closed: at {worst[3]})" if worst[0] < 9 else "more than 50 mm from everything")
+    return [] if ok else [worst]
+
+
 # ---- the covers in skin.py ---------------------------------------------------------------------------------------
 # Pairs that are bolted together or turn on the same shaft.
 COVER_MATED = [("hub_plug", "tyre"), ("hub_plug", "hub"), ("hip_motor", "thigh_hub"), ("hub_motor", "tyre"), ("hub_motor", "hub"), ("hub_motor", "rear_w"), ("hub_motor", "front_w"), ("hub_ring", "tyre"),
@@ -157,7 +179,7 @@ def _some_covers(job):
     for body, cs in C.items():
         sx = "" if body == "trunk" else "_L"                          # the right side is the mirror image
         for c in cs:
-            if c.name in ("palm", "fingers", "fingertips", "knuckles", "eyes", "metalwork"):       # inside the hand box, flush with the head, or checked by run()
+            if body == "hand" and c.name != "screws" or c.name in ("eyes", "metalwork"):       # inside the hand box, flush with the head, or checked by run()
                 continue
             for i, q in enumerate(_pieces(c)):
                 name = f"{body}{sx}:{c.name}#{i}"
@@ -218,4 +240,4 @@ def run_covers(n=17, need=0.003, need_joint=0.001, verbose=True, procs=4):
 if __name__ == "__main__":
     if "covers" in sys.argv:
         sys.exit(1 if run_covers() else 0)
-    sys.exit(1 if (run_ranges() if "ranges" in sys.argv else run()) else 0)
+    sys.exit(1 if (run_ranges() if "ranges" in sys.argv else run_fingers() if "fingers" in sys.argv else run()) else 0)
