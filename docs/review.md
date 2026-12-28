@@ -25,7 +25,7 @@ All five can be bought today. None of them is imaginary.
 ![the motors that move the hand](../results/web/hand_motors.jpg)
 
 The hand is a real product, the [Aero Hand Open](https://github.com/TetherIA/aero-hand-open). We measured where its seven motors sit in the maker's own CAD and put them in ours.
-Each one winds a thin cable that curls a finger, like a tendon. Springs open the finger again.
+Six of them wind a thin cable that curls a finger or the thumb, like a tendon, and springs open it again. The seventh swings the thumb across the palm through a short link.
 
 ## 2. The mechanical engineer
 

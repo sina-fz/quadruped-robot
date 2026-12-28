@@ -126,7 +126,7 @@ arm. Because the cables give a little, the fingers wrap around an object and you
 
 - They are seven small servos, **Feetech HLS3606M**. Each is about the size of a thumb tip (12 x 23 x 28 mm), weighs 21 g and costs about $30. They come with the kit.
 - Four of them pull one finger each. Two bend the thumb, and one swings the thumb across the palm.
-- Each motor winds a thin cable onto a 9 mm spool. The cable runs through the finger and curls it, just like the tendons in your own forearm. When the motor lets go,
+- Six of the motors wind a thin cable onto a 9 mm spool (the seventh swings the thumb across the palm through a short link). The cable runs through the finger and curls it, just like the tendons in your own forearm. When the motor lets go,
   small springs open the finger again. Opening or closing takes about a second.
 - The tip of each finger presses with about 10 N, the weight of a 1 kg bottle.
 - The motor that swings the whole hand out is a different one: the purple RS00 at the hinge.
@@ -319,7 +319,7 @@ We ran a quick simulation of our robot standing on its 18 cm wheels laid flat, w
 | Shove from behind | Survives 35 N.s | Survives 6, falls at 8 |
 | Shove from the side | Survives 6, falls at 7 | Survives 20, falls at 24 |
 
-These shoves are without sensor noise. So each one wins somewhere. From behind, a wheel can roll under the fall and a foot cannot. From the side, a wheel cannot roll, and the flat disc
+These shoves are without sensor noise, and the flat-wheel column was measured on an earlier, lighter version. Each one wins somewhere. From behind, a wheel can roll under the fall and a foot cannot. From the side, a wheel cannot roll, and the flat disc
 holds much better. A person takes a step to catch themselves, so for bigger shoves this robot would have to learn to step too.
 
 Feet are worth it for working in one spot with both hands, and later for stairs. Real walking also needs a second ankle motor, for pitch. That
