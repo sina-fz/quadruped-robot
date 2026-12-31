@@ -91,6 +91,7 @@ The currents come from the simulation: seven hard runs with shoves, extra weight
 | And in ones it was not tuned on? | 20 of 20 random mixes | OK |
 | Where does it fall? | Shoved from behind harder than 30 N.s, from the side harder than 5, or with 20 ms of delay. With 2 kg or more in each hand it stays up but rolls further than we allow | **Open** |
 | Can it catch a sideways shove by leaning? | No. The sideways hip joint comes before the hip in the chain, so when the body stands up it points straight up. 15 degrees moves the wheel 118 mm sideways on four wheels, but only 17 mm standing. The shoulders have the other order and work in both shapes | **Open: try the hip in that order** |
+| Can it steer hard on four wheels? | Not yet. None of the wheels steer, so the tires drag sideways and push the front limbs back. At 0.55 rad/s the 50 mm gap between hand and thigh closes and they touch. At 0.3 rad/s 13 mm is left. The 15 hard tests only drive straight, so they did not show it | **Open: steer gently for now, then hold the shoulders stiffer in a turn** |
 | Can the simulated hand grab something? | No. The fingers now move, a little slower than the real motors could, but they are only drawn. Grabbing needs its own simulation | **Open** |
 
 `python robot/robustness.py`, `holdout.py`, `limits.py`, `supply.py`

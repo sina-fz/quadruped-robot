@@ -158,7 +158,8 @@ so the motor drivers need a current limit set below the pack's trip point.
 ## 7. What is not proven
 
 - No RL policy exists. A classical balance controller did all of this on a flat floor. RL is for rough ground, stepping, stairs and recovering from falls.
-- Not simulated: a battery voltage that changes with the load, gear backlash, bending links, motor temperature, cables, uneven floor, turning or driving while upright, and gripping anything.
+- Not simulated: a battery voltage that changes with the load, gear backlash, bending links, motor temperature, cables, uneven floor, and gripping anything.
+- Driving and turning while upright works in the live simulation, but it is not part of the scored tests. Neither is steering on four wheels, where a hard turn makes the hands touch the thighs.
 - Brackets, screws and bearings are designed and pass hand calculations, but no stress analysis (FEA) has been done. [build.md](build.md) lists what is open.
 - The controller reads joint angles and the IMU, but the simulated versions are cleaner than real ones.
 

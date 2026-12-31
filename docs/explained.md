@@ -182,6 +182,7 @@ things that are hard to write by hand, such as rough ground, stairs and getting 
 
 The simulator is MuJoCo, a physics engine used a lot in robotics. One test run is a full mission: drive, stand, balance for 10 seconds, fold the
 hands out, get shoved, put the hands away, and return to four wheels. The video is [mission.mp4](../results/mission.mp4).
+A longer film that also shows every motor and joint is [film.mp4](../results/film.mp4).
 
 **What is realistic in it:** gravity, floor grip, parts hitting each other, each motor's real torque limit at each speed, friction in the joints,
 sensor noise and a delay on the commands. The robot floats free. Nothing holds it up.
@@ -207,8 +208,8 @@ No real robot is perfectly even, so the new number is the honest one. Teaching t
 
 Two smaller findings from driving it live:
 
-- **Turning on four wheels is weak.** None of the wheels steer, so it has to skid around a corner, and it turns less than asked. Standing on two wheels, it
-  turns easily on the spot.
+- **Turning on four wheels is weak.** None of the wheels steer, so it has to skid around a corner, and it turns less than asked. In a hard turn
+  the dragging tires push the front limbs back until the hands touch the thighs, so steer gently. Standing on two wheels, it turns easily on the spot.
 - **The covers can carry their real weight.** The first version passed the same tests with about 1.5 kg of covers added. This has not been repeated with the new brackets.
 
 To drive it yourself, run `robot/play.py` as shown in the [README](../README.md).
