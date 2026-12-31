@@ -23,12 +23,12 @@ SIZE = dict(hip_roll=.30, hip_pitch=.34, knee=.30, sh_pitch=.31, sh_roll=.27, ar
 POSES = {"All zero": (0.0, {}), "Driving": P.gather(0), "Standing": P.rise(1.0)}
 
 
-def model():
-    """The robot, plus a disc and a pin for every left joint. The disc sits on the part before the joint, so it goes where that part goes."""
+def model(side="L"):
+    """The robot, plus a disc and a pin for every joint of one side. The disc sits on the part before the joint, so it goes where that part goes."""
     files = {}
     spec = mujoco.MjSpec.from_string(build_xml(Params(), files=files, look=True, scene=False), assets=files)
     for j in JOINT_ACTUATOR:
-        b = spec.joint(j + "_L").parent
+        b = spec.joint(f"{j}_{side}").parent
         ax, rgb = TURN[KIND[j]]
         axis = np.array(AX[ax], float); r = SIZE.get(j, .12)
         q = np.zeros(4); mujoco.mju_quatZ2Vec(q, axis)

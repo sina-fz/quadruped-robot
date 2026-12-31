@@ -39,6 +39,7 @@ $py = "$HOME\venvs\quadruped\Scripts\python.exe"
 & $py robot/electronics.py   # are wires, plugs, battery and data lines big enough? Add the word measure to run the simulation again
 & $py robot/sizing.py 0.8 1.0 1.2    # lift-off pose and robot scale sweep
 & $py robot/render.py video  # results/mission.mp4. The word pictures makes the labelled motor pictures
+& $py robot/film.py          # results/film.mp4, the film for showing people. The steps are at the top of the file
 ```
 
 In the `play.py` window: arrow keys drive and turn, and the **Robot** panel has Stand up, Hands out, Close fingers, shoves, floor grip and extra weight.
@@ -67,6 +68,7 @@ The STEP files in `cad/step` open in SolidWorks.
 | `robot/skin.py`, `scenery.py` | The covers, the hand's fingers and the home around the robot. Looks only, except that the robot can bump into the furniture |
 | `robot/play.py`, `live.py` | The live window |
 | `robot/joints.py` | A window with one slider per joint |
+| `robot/film.py`, `titles.py` | The film: the runs, the camera and the words |
 | `robot/model/robot.xml` | Generated MuJoCo model, the starting point for RL |
 | `results/` | Video, stills and test scores |
 | `cad/step/` | Three assembled poses and 60 separate parts |
